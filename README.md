@@ -35,6 +35,8 @@ Every job is split into small issues that anyone can pick up. See the [roadmap](
 
 ## Install
 
+Maintaining a Social Winter of Code project? Follow the [SWoC setup guide](docs/programs/swoc.md).
+
 **1.** Run this inside your repository (needs [Node.js](https://nodejs.org) 22 or newer):
 
 ```bash
