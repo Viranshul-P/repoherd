@@ -16,6 +16,12 @@ describe("parseCommands", () => {
     expect(parseCommands("\t/take")).toEqual([]);
   });
 
+  it("recognises /help only on its own line outside quotes and code", () => {
+    expect(parseCommands("/HELP\n/help")).toEqual(["help"]);
+    expect(parseCommands("/help\n/take")).toEqual(["help", "take"]);
+    expect(parseCommands("please /help\n> /help\n    /help\n~~~\n/help\n~~~")).toEqual([]);
+  });
+
   it("ignores unknown commands and returns each command once", () => {
     expect(parseCommands("/merge\n/take\n/take")).toEqual(["take"]);
     expect(parseCommands("/take\n/release")).toEqual(["take", "release"]);

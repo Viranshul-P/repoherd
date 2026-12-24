@@ -3,6 +3,7 @@
 const list = (nums: number[]) => nums.map((n) => `#${n}`).join(", ");
 
 export const messages = {
+  help: () => "Use `/take` to claim this issue or `/release` to give it back. Put one command on its own line.",
   assigned: (user: string) =>
     `@${user}, this issue is now assigned to you. Comment \`/release\` if you can't continue, that's completely fine.`,
   released: (user: string) =>
@@ -11,7 +12,7 @@ export const messages = {
   takenBy: (user: string, assignees: string[]) =>
     `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. Please pick another open issue.`,
   closed: (user: string) => `@${user}, this issue is closed, so it can't be taken.`,
-  isPullRequest: (user: string) => `@${user}, \`/take\` works on issues, not pull requests.`,
+  isPullRequest: (user: string) => `@${user}, these commands work on issues, not pull requests.`,
   blocked: (user: string, labels: string[]) =>
     `@${user}, issues labelled ${labels.map((l) => `\`${l}\``).join(", ")} can't be claimed with \`/take\`.`,
   limit: (user: string, max: number, held: number[]) =>

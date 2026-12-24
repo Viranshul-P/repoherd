@@ -30,6 +30,21 @@ const types = (actions: { type: string }[]) => actions.map((a) => a.type);
 const firstComment = (actions: any[]) => actions.find((a) => a.type === "comment")?.body as string;
 
 describe("claims", () => {
+  it.each(["/help", "/help\n/take", "/take\n/help"])("only replies with instructions for %j", async (body) => {
+    const actions = await runClaims(event(body), config, reader());
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("/take");
+    expect(firstComment(actions)).toContain("/release");
+  });
+
+  it("offers help on closed, assigned issues without releasing them", async () => {
+    const held = reader({ state: "closed", assignees: ["alice"] });
+    const actions = await runClaims(event("/help"), config, held);
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("/take");
+    expect(await runClaims(event("/release\n/help"), config, held)).toEqual(actions);
+  });
+
   it("assigns on /take, then confirms", async () => {
     const actions = await runClaims(event("/take"), config, reader());
     expect(actions[0]).toEqual({ type: "assign", issue: 7, login: "alice" });
@@ -82,6 +97,7 @@ describe("claims", () => {
   it("answers commands on pull requests with a pointer", async () => {
     const actions = await runClaims(event("/take", { isPullRequest: true }), config, reader());
     expect(firstComment(actions)).toContain("not pull requests");
+    expect(await runClaims(event("/help", { isPullRequest: true }), config, reader())).toEqual(actions);
   });
 
   it("refuses a comment with both commands", async () => {
