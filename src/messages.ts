@@ -131,4 +131,7 @@ export const messages = {
     const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
     return `Blocked files changed: ${shown}${remaining}. To undo a change, run \`git checkout <base branch> -- <file>\`, or delete the file if it is new. Then commit and push.`;
   },
+    descriptionLengthOk: () => "Description looks good.",
+  descriptionTooShort: (min: number) =>
+    `The description is shorter than ${min} characters (excluding HTML comments). Explain what changed and why.`,
 };

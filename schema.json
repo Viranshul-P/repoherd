@@ -123,6 +123,15 @@
             "min_length": { "default": 10, "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
           },
           "additionalProperties": false
+        },
+        "description_length": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "enabled": { "default": false, "type": "boolean" },
+            "min_length": { "default": 30, "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
