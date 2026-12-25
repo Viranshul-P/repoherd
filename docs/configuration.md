@@ -34,9 +34,23 @@ If RepoHerd says no, it replies with the reason. A command only counts when it i
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check          | What it checks                                                | Options   | Default |
-| -------------- | ------------------------------------------------------------- | --------- | ------- |
-| `linked_issue` | The pull request closes at least one issue in the repository. | `enabled` | on      |
+| Check                | What it checks                                                | Options            | Default |
+| -------------------- | ------------------------------------------------------------- | ------------------ | ------- |
+| `linked_issue`       | The pull request closes at least one issue in the repository. | `enabled`          | on      |
+| `conventional_title` | The title has an allowed type and a non-empty subject.        | `enabled`, `types` | off     |
+
+Enable `conventional_title` to require titles like `fix: handle empty input` or `feat(api)!: remove legacy routes`.
+The scope in parentheses and the breaking change marker (`!`) are both optional. Include a space after the colon.
+
+By default, the allowed types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`, and `revert`.
+Set `types` to a non-empty list to replace the defaults:
+
+```yaml
+checks:
+  conventional_title:
+    enabled: true
+    types: [feat, fix, docs]
+```
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 

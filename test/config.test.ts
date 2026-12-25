@@ -6,10 +6,24 @@ describe("parseConfig", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
       claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
-      checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
+      checks: {
+        enabled: true,
+        skip_maintainers: true,
+        linked_issue: { enabled: true },
+        conventional_title: {
+          enabled: false,
+          types: ["feat", "fix", "docs", "test", "refactor", "perf", "build", "ci", "chore", "style", "revert"],
+        },
+      },
       pr_size: { enabled: false },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
+  });
+
+  it.each(["[]", "[123]", '[""]'])("rejects invalid conventional title types %s", (types) => {
+    expect(() => parseConfig("checks:\n  conventional_title:\n    types: " + types)).toThrow(
+      /conventional_title.types/,
+    );
   });
 
   it("fills defaults inside a partial block", () => {
