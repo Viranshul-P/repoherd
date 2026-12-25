@@ -24,6 +24,7 @@ export function fakePr(overrides: Partial<PullRequest> = {}): PullRequest {
     authorIsMaintainer: false,
     headSha: "abc1234def",
     changedLines: 10,
+    baseBranch: "main",
     ...overrides,
   };
 }

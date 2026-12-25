@@ -32,4 +32,7 @@ export const messages = {
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
+  targetBranchOk: (branch: string) => `Targets \`${branch}\`.`,
+  targetBranchWrong: (allowed: string[]) =>
+    `Target branch must be ${allowed.map((b) => `\`${b}\``).join(", ")}. Click Edit next to the title, then choose the base branch.`,
 };

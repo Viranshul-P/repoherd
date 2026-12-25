@@ -12,6 +12,8 @@ export interface PullRequest {
   headSha: string;
   /** Lines added plus lines deleted. */
   changedLines: number;
+  /** Target (base) branch name. */
+  baseBranch: string;
 }
 
 export interface CheckResult {
