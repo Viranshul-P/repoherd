@@ -29,6 +29,9 @@ export const messages = {
     `This comment updates itself when you push or edit the description.`,
   checksStatusPassed: "All RepoHerd checks passed",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
+  titleLengthOk: () => "Title looks good.",
+  titleTooShort: (min: number) =>
+    `Please describe the change in a title of at least ${min} character${min === 1 ? "" : "s"}.`,
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
