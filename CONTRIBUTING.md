@@ -66,7 +66,7 @@ AI tools are welcome, and [AGENTS.md](AGENTS.md) is written for them. But the pu
 
 ## Contribution programs (Social Winter of Code and others)
 
-We have signed up for [Social Winter of Code](https://www.swoc.in/) Season 7 and are **waiting to hear whether RepoHerd is listed**. Until we announce it, please don't count on program points. Issues planned for it carry the `SWoC27` label.
+RepoHerd is **[listed](https://www.swoc.in/projects) in Social Winter of Code Season 7**, which runs from 1 January to 30 March 2027. [Register with SWoC](https://www.swoc.in/) by 31 December 2026 to take part. Issues for it carry the `SWoC27` label, and we merge their pull requests from 1 January.
 
 Questions about registration, points or certificates go to the program's own team.
 
@@ -75,5 +75,6 @@ Questions about registration, points or certificates go to the program's own tea
 - ⭐ [Star the repository](https://github.com/Viranshul-P/repoherd) so more people find it.
 - Try RepoHerd on your own repository and tell us what went wrong.
 - Fix anything in the docs that confused you.
+- Keep helping out. People who contribute regularly can take on a bigger role in the project.
 
 Be kind: we follow a [Code of Conduct](CODE_OF_CONDUCT.md).
