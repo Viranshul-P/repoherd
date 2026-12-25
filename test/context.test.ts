@@ -66,6 +66,7 @@ describe("toEvent", () => {
           author_association: "FIRST_TIME_CONTRIBUTOR",
           user: { login: "bob", type: "User" },
           head: { sha: "deadbeef" },
+          base: { ref: "dev" },
           additions: 12,
           deletions: 3,
         },
@@ -86,6 +87,7 @@ describe("toEvent", () => {
         authorIsMaintainer: false,
         headSha: "deadbeef",
         changedLines: 15,
+        baseBranch: "dev",
       },
     });
   });

@@ -70,6 +70,7 @@ export function toEvent(ctx: RawContext): Event {
         authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
         headSha: String(pr.head?.sha ?? ""),
         changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
+        baseBranch: String(pr.base?.ref ?? ""),
       },
     };
   }
