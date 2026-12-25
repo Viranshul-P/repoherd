@@ -70,11 +70,20 @@ RepoHerd is **[listed](https://www.swoc.in/projects) in Social Winter of Code Se
 
 Questions about registration, points or certificates go to the program's own team.
 
+## Grow with the project
+
+| Role            | Merged pull requests       | What it means                                                                                   |
+| --------------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Contributor** | 1                          | You're on the [contributors page](https://github.com/Viranshul-P/repoherd/graphs/contributors). |
+| **Regular**     | 4 or more                  | You get first pick of new issues. Tell us what you'd like to work on.                           |
+| **Triager**     | 8 or more to be considered | You help manage issues and labels. By invitation only.                                          |
+
+Reaching 8 merged pull requests doesn't make you a triager automatically. It means we'll consider you. We also look at the quality of your work and how you treat others.
+
 ## Other ways to help
 
 - ⭐ [Star the repository](https://github.com/Viranshul-P/repoherd) so more people find it.
 - Try RepoHerd on your own repository and tell us what went wrong.
 - Fix anything in the docs that confused you.
-- Keep helping out. People who contribute regularly can take on a bigger role in the project.
 
 Be kind: we follow a [Code of Conduct](CODE_OF_CONDUCT.md).

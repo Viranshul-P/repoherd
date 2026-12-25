@@ -17,3 +17,5 @@ Assisted-by: <!-- the AI tool and model you used, or "none" -->
 - [ ] New behaviour has tests, including failure and refusal cases.
 - [ ] `npm run all` passes, and I did not commit `dist/`.
 - [ ] I have read and understood every line I'm submitting.
+
+<!-- Enjoying RepoHerd? A star on the repository helps others find it. It's optional and has no effect on your review. -->
