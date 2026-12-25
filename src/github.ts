@@ -1,5 +1,31 @@
 import type { getOctokit } from "@actions/github";
 import type { Writer } from "./actions.js";
+import { messages } from "./messages.js";
+
+export interface PullRequestState {
+  number: number;
+  baseRefName: string;
+  repositoryUrl: string;
+  isDraft: boolean;
+  authorIsBot: boolean;
+  mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN" | null;
+  labels: string[];
+}
+
+interface PullRequestPage {
+  repository: {
+    url: string;
+    pullRequests: {
+      nodes: Array<
+        Pick<PullRequestState, "number" | "baseRefName" | "isDraft" | "mergeable"> & {
+          author: { __typename: string } | null;
+          labels: { nodes: { name: string }[]; pageInfo: { hasNextPage: boolean } };
+        }
+      >;
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    };
+  };
+}
 
 export interface IssueState {
   state: "open" | "closed";
@@ -10,6 +36,9 @@ export interface IssueState {
 
 /** Read-only queries features may make. Tests use a fake; production uses OctokitGitHub. */
 export interface Reader {
+  defaultBranch(): Promise<string>;
+  readFile(path: string, ref: string): Promise<string | null>;
+  openPullRequests(): Promise<PullRequestState[]>;
   /** Fresh state, not the event payload: another run may have changed it since the event fired. */
   issue(issue: number): Promise<IssueState>;
   /** Numbers of open issues (not PRs) in this repo assigned to `login`. */
@@ -31,6 +60,49 @@ export class OctokitGitHub implements Reader, Writer {
 
   private get r() {
     return { owner: this.owner, repo: this.repo };
+  }
+
+  async defaultBranch(): Promise<string> {
+    const { data } = await this.octokit.rest.repos.get(this.r);
+    if (!data.default_branch) throw new Error(messages.missingDefaultBranch);
+    return data.default_branch;
+  }
+
+  async openPullRequests(): Promise<PullRequestState[]> {
+    const pulls: PullRequestState[] = [];
+    let after: string | null = null;
+    // REST's list endpoint omits mergeability. GraphQL gives us a whole page in one read.
+    do {
+      const data: PullRequestPage = await this.octokit.graphql<PullRequestPage>(
+        `query($owner: String!, $repo: String!, $after: String) {
+          repository(owner: $owner, name: $repo) {
+            url
+            pullRequests(states: [OPEN], first: 50, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {
+              nodes {
+                number baseRefName isDraft mergeable
+                author { __typename }
+                labels(first: 100) { nodes { name } pageInfo { hasNextPage } }
+              }
+              pageInfo { hasNextPage endCursor }
+            }
+          }
+        }`,
+        { ...this.r, after },
+      );
+      for (const { author, labels, ...pr } of data.repository.pullRequests.nodes) {
+        pulls.push({
+          ...pr,
+          repositoryUrl: data.repository.url,
+          authorIsBot: author?.__typename === "Bot",
+          labels: labels.pageInfo.hasNextPage ? (await this.issue(pr.number)).labels : labels.nodes.map((l) => l.name),
+        });
+      }
+      const page: PullRequestPage["repository"]["pullRequests"]["pageInfo"] = data.repository.pullRequests.pageInfo;
+      if (!page.hasNextPage) break;
+      if (!page.endCursor || page.endCursor === after) throw new Error(messages.missingPullCursor);
+      after = page.endCursor;
+    } while (after);
+    return pulls;
   }
 
   /** File text at `ref`, or null if it does not exist. */

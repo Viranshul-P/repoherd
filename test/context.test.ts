@@ -5,6 +5,10 @@ const repo = { owner: "o", repo: "r" };
 const payload = (extra: object) => ({ repository: { default_branch: "trunk" }, ...extra });
 
 describe("toEvent", () => {
+  it("maps a schedule without guessing the default branch from an empty payload", () => {
+    expect(toEvent({ eventName: "schedule", repo, payload: {} })).toEqual({ kind: "schedule", ...repo });
+  });
+
   it("maps a new issue comment", () => {
     const e = toEvent({
       eventName: "issue_comment",

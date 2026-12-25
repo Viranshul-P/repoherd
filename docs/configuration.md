@@ -19,6 +19,9 @@ checks:
 
 pr_size:
   enabled: true # default false
+
+conflicts:
+  enabled: true # default false
 ```
 
 ## Issue claims: `claims`
@@ -43,3 +46,22 @@ More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/is
 ## Size labels: `pr_size`
 
 Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more). Lock files and generated files count too.
+
+## Merge conflicts: `conflicts`
+
+Set `conflicts.enabled` to `true` and add a schedule to your RepoHerd workflow on the default branch. A merge into the base branch can cause a conflict even if the contributor never pushes again. Keep your other triggers and use a separate concurrency group for scheduled runs so two scans can't both post a reminder:
+
+```yaml
+on:
+  # Keep your issue_comment and pull_request_target triggers here.
+  schedule:
+    - cron: "17 * * * *"
+
+concurrency:
+  group: repoherd-${{ github.event.issue.number || github.event.pull_request.number || 'schedule' }}
+  cancel-in-progress: false
+```
+
+This example scans open pull requests hourly, skipping drafts and bots. RepoHerd reads mergeability in batches of 50. If GitHub is still checking a pull request, RepoHerd leaves its labels alone until the next scan.
+
+In active mode a conflict gets the `needs-rebase` label and one comment with rebase commands for the actual base branch. RepoHerd checks its previous comments on conflicting pull requests before posting. It removes the label when the conflict clears and can add it again later without repeating the comment. Shadow mode only reports these actions. The standard workflow permissions are sufficient.

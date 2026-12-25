@@ -2,6 +2,7 @@ import type { PullRequest } from "./checks/types.js";
 
 /** The parts of a GitHub event that features need. Built once from the raw payload. */
 export type Event =
+  | { kind: "schedule"; owner: string; repo: string }
   | {
       kind: "issue_comment";
       owner: string;
@@ -33,6 +34,7 @@ export interface RawContext {
 }
 
 export function toEvent(ctx: RawContext): Event {
+  if (ctx.eventName === "schedule") return { kind: "schedule", owner: ctx.repo.owner, repo: ctx.repo.repo };
   const base = {
     owner: ctx.repo.owner,
     repo: ctx.repo.repo,
