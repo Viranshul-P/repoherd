@@ -32,4 +32,7 @@ export const messages = {
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
+  maxChangedLinesOk: (changed: number, max: number) => `${changed} changed lines (limit: ${max}).`,
+  maxChangedLinesTooMany: (changed: number, max: number) =>
+    `This pull request changes ${changed} lines, over the limit of ${max}. Please split it into smaller pull requests.`,
 };
