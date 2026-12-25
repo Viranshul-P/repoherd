@@ -20,4 +20,18 @@ describe("parseCommands", () => {
     expect(parseCommands("/merge\n/take\n/take")).toEqual(["take"]);
     expect(parseCommands("/take\n/release")).toEqual(["take", "release"]);
   });
+
+  it("ignores commands inside HTML comments", () => {
+    expect(parseCommands("<!-- /take -->")).toEqual([]);
+    expect(parseCommands("<!--\n/take\n-->")).toEqual([]);
+    expect(parseCommands("<!--\n/take\n-->\n/take")).toEqual(["take"]);
+    expect(parseCommands("<!-- /release -->\n/take")).toEqual(["take"]);
+  });
+
+  it("ignores commands inside nested code fences", () => {
+    expect(parseCommands("~~~\n```\n/take\n~~~\n")).toEqual([]);
+    expect(parseCommands("~~~\n```\n/take\n~~~\n/take")).toEqual(["take"]);
+    expect(parseCommands("````\n```\n/take\n```\n````")).toEqual([]);
+    expect(parseCommands("````\n```\n/take\n```\n````\n/take")).toEqual(["take"]);
+  });
 });
