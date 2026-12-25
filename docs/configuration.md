@@ -26,6 +26,7 @@ pr_size:
 | Comment    | What happens                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------ |
 | `/take`    | You get the issue, unless it's closed, taken, has a blocked label, or you already hold too many. |
+| `/help`    | Lists `/take` and `/release`. Other commands in the same comment are ignored.                    |
 | `/release` | You give the issue back so someone else can take it.                                             |
 
 If RepoHerd says no, it replies with the reason. A command only counts when it is alone on its line, so quoting someone else's `/take` does nothing.

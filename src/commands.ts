@@ -1,4 +1,4 @@
-export const COMMANDS = ["take", "release"] as const;
+export const COMMANDS = ["take", "release", "help"] as const;
 export type Command = (typeof COMMANDS)[number];
 
 /**
