@@ -7,7 +7,7 @@ New here? Read [Start here](https://github.com/Viranshul-P/repoherd/issues/24). 
 ## Your first pull request
 
 1. **Pick an issue** that nobody is assigned to. [Good first issues](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) are the easiest.
-2. **Claim it.** Comment `/take`. RepoHerd assigns you within a minute.
+2. **Claim it.** Comment `/take`, alone on its line. RepoHerd assigns you within a minute.
 3. **Get the code.** Fork the repository, then:
 
    ```bash
@@ -28,6 +28,19 @@ New here? Read [Start here](https://github.com/Viranshul-P/repoherd/issues/24). 
 7. **Open a pull request** that starts with `Closes #<issue number>`.
 
 Don't commit the `dist/` folder. It is rebuilt automatically after merging.
+
+## After you open it
+
+- **The tests may wait for us.** On your first pull request, a maintainer has to approve the test run. You don't need to do anything.
+- **Asked for a change?** Commit it to the same branch and push. The pull request updates itself.
+- **Is there a conflict?** That's normal when two people add something in the same place. On your branch, run:
+
+  ```bash
+  git fetch https://github.com/Viranshul-P/repoherd main
+  git merge FETCH_HEAD
+  ```
+
+  Open the files git lists. If both sides added something, keep both, and delete the `<<<<<<<`, `=======` and `>>>>>>>` lines. Then run `npm run format` and `npm run all`, commit and push.
 
 Stuck? Ask on the issue. No question is too small.
 

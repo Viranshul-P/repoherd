@@ -2,7 +2,7 @@
 
 A check looks at a pull request and says pass or fail, with a one-line message. RepoHerd runs every enabled check, sets one commit status (`repoherd/checks`) and keeps one summary comment up to date.
 
-Each check lives in its own file, so many people can add checks at the same time without conflicts.
+Each check lives in its own file, so many people can add checks at the same time. The shared lists can still conflict; [here is how to solve that](../CONTRIBUTING.md#after-you-open-it).
 
 ## 1. Create `src/checks/<your-check>.ts`
 
