@@ -7,6 +7,9 @@ import type { IssueState, Reader } from "../src/github.js";
 export function fakeReader(overrides: Partial<Reader> = {}): Reader {
   const openIssue: IssueState = { state: "open", isPullRequest: false, assignees: [], labels: [] };
   return {
+    defaultBranch: async () => "main",
+    readFile: async () => null,
+    openPullRequests: async () => [],
     issue: async () => openIssue,
     openIssuesAssignedTo: async () => [],
     linkedIssues: async () => [],

@@ -1,6 +1,8 @@
 import { parse } from "yaml";
 import { z } from "zod";
 import { CHECKS } from "./checks/index.js";
+import type { Event } from "./context.js";
+import type { Reader } from "./github.js";
 
 // Strict objects: a typo in the config is an error, not a silently ignored key.
 const ClaimsSchema = z.strictObject({
@@ -21,16 +23,27 @@ const PrSizeSchema = z.strictObject({
   enabled: z.boolean().default(false),
 });
 
+const ConflictsSchema = z.strictObject({
+  enabled: z.boolean().default(false),
+});
+
 const ConfigSchema = z.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: z.enum(["off", "shadow", "active"]).default("shadow"),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
+  conflicts: ConflictsSchema.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
 export type Mode = Config["mode"];
+
+/** Scheduled runs lack repository metadata. Never read the rules from a PR's head branch. */
+export async function loadConfig(event: Event, path: string, reader: Reader): Promise<Config> {
+  const ref = event.kind === "schedule" ? await reader.defaultBranch() : event.defaultBranch;
+  return parseConfig(await reader.readFile(path, ref));
+}
 
 /** Parse the YAML text of the config file. `null` (no file) gives the defaults. */
 export function parseConfig(text: string | null): Config {

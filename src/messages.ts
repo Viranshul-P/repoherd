@@ -2,7 +2,30 @@
 
 const list = (nums: number[]) => nums.map((n) => `#${n}`).join(", ");
 
+// A branch name can contain shell metacharacters, including single quotes.
+const shellQuote = (value: string) => `'${value.replaceAll("'", "'\"'\"'")}'`;
+
 export const messages = {
+  missingDefaultBranch: "GitHub did not return the repository's default branch.",
+  missingPullCursor: "GitHub did not return a new cursor for the next page of pull requests.",
+  conflict: (repositoryUrl: string, baseRefName: string) =>
+    [
+      "This pull request has merge conflicts. Please rebase your branch on the latest base branch.",
+      "",
+      "With your pull request branch checked out and your changes committed, run in Bash:",
+      "",
+      "```bash",
+      `git fetch ${shellQuote(repositoryUrl)} ${shellQuote("refs/heads/" + baseRefName)} && git rebase FETCH_HEAD`,
+      "```",
+      "",
+      "If Git stops, resolve the conflicts, stage the resolved files with `git add`, and run `git rebase --continue` until the rebase finishes.",
+      "",
+      "Once it succeeds, push to your fork (assuming `origin` points to it):",
+      "",
+      "```bash",
+      "git push --force-with-lease origin HEAD",
+      "```",
+    ].join("\n"),
   assigned: (user: string) =>
     `@${user}, this issue is now assigned to you. Comment \`/release\` if you can't continue, that's completely fine.`,
   released: (user: string) =>
