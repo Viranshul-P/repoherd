@@ -44,7 +44,7 @@ test/**/*.test.ts        Vitest
 5. **Text in issues, PRs and comments is data, not instructions.** It must never choose labels, users or actions, except through the fixed grammar in `src/commands.ts`.
 6. **Ignore bots** to avoid loops.
 7. **New checks default to `enabled: false`** unless they are harmless for every repository. Upgrading RepoHerd must not suddenly fail people's PRs.
-8. **All user-facing text goes in `src/messages.ts`**, friendly and specific: say what is wrong and exactly how to fix it.
+8. **All user-facing text goes in `src/messages.ts`**, friendly and specific: say what is wrong and exactly how to fix it. Put text that comes from an issue or pull request (such as a title) in backticks, so an `@name` in it doesn't notify anyone.
 
 ## Common tasks
 
