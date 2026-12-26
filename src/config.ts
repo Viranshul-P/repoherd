@@ -17,9 +17,16 @@ const ChecksSchema = z.strictObject({
   ...Object.fromEntries(CHECKS.map((c) => [c.id, c.config.prefault({})])),
 });
 
-const PrSizeSchema = z.strictObject({
-  enabled: z.boolean().default(false),
-});
+const PrSizeSchema = z
+  .strictObject({
+    enabled: z.boolean().default(false),
+    small_max: z.number().int().min(1).default(50),
+    medium_max: z.number().int().min(1).default(250),
+  })
+  .refine((config) => config.small_max < config.medium_max, {
+    message: "small_max must be less than medium_max",
+    path: ["small_max"],
+  });
 
 const ConfigSchema = z.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
