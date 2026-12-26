@@ -1,5 +1,5 @@
 import type { PlannedAction } from "../actions.js";
-import { parseCommands } from "../commands.js";
+import { parseCommandHints, parseCommands } from "../commands.js";
 import type { Config } from "../config.js";
 import type { Event } from "../context.js";
 import type { Reader } from "../github.js";
@@ -12,11 +12,14 @@ export async function runClaims(event: Event, config: Config, reader: Reader): P
   if (!config.claims.enabled || event.kind !== "issue_comment" || event.comment.authorIsBot) return [];
 
   const commands = parseCommands(event.comment.body);
-  if (commands.length === 0) return [];
-
   const user = event.comment.author;
   const n = event.issueNumber;
   const reply = (body: string): PlannedAction[] => [{ type: "comment", issue: n, body }];
+
+  if (commands.length === 0) {
+    const [hint] = parseCommandHints(event.comment.body);
+    return hint ? reply(m.commandNotAlone(user, hint)) : [];
+  }
 
   if (event.isPullRequest) return reply(m.isPullRequest(user));
   if (commands.length > 1) return reply(m.bothCommands(user));

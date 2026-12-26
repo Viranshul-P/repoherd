@@ -19,6 +19,8 @@ export const messages = {
     `Finish one, or comment \`/release\` on it, then try again.`,
   notAssigned: (user: string) => `@${user}, this issue isn't assigned to you, so there's nothing to release.`,
   bothCommands: (user: string) => `@${user}, that comment has both \`/take\` and \`/release\`. Please post just one.`,
+  commandNotAlone: (user: string, command: string) =>
+    `@${user}, \`/${command}\` only works when it is alone on its line.`,
 
   // Pull request checks
   checksHeading: "### RepoHerd checks",
