@@ -95,4 +95,25 @@ describe("claims", () => {
     const off = parseConfig("claims:\n  enabled: false");
     expect(await runClaims(event("/take"), off, reader())).toEqual([]);
   });
+
+  it("replies with a hint when /take or /release has extra text on the line", async () => {
+    for (const body of ["/take please", "/take."]) {
+      const actions = await runClaims(event(body), config, reader());
+      expect(types(actions)).toEqual(["comment"]);
+      expect(firstComment(actions)).toContain("alone on its line");
+    }
+    const releaseHint = await runClaims(event("/release now"), config, reader({ assignees: ["alice"] }));
+    expect(types(releaseHint)).toEqual(["comment"]);
+    expect(firstComment(releaseHint)).toContain("`/release`");
+  });
+
+  it("does not hint for /takeover, quoted /take please, bots, or when a valid /take is present", async () => {
+    expect(await runClaims(event("/takeover"), config, reader())).toEqual([]);
+    expect(await runClaims(event("> /take please"), config, reader())).toEqual([]);
+    expect(await runClaims(event("/take please", { bot: true }), config, reader())).toEqual([]);
+
+    const validToo = await runClaims(event("/take\n/take please"), config, reader());
+    expect(types(validToo)).toEqual(["assign", "comment"]);
+    expect(firstComment(validToo)).toContain("now assigned to you");
+  });
 });
