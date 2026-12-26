@@ -78,3 +78,15 @@ The key in `checks.<name>` is the check's name. [Configuration](configuration.md
 ## Does it need an API key or a server?
 
 No. RepoHerd runs as a GitHub Action and uses the workflow's built-in `GITHUB_TOKEN`. There is no server to deploy, no paid service and no AI key. The permissions it needs are in the sample workflow in [Install](../README.md#install), and [Is it safe?](../README.md#is-it-safe) summarises the design.
+
+## How do I remove RepoHerd?
+
+To pause RepoHerd without removing anything, set `mode: off` in `.github/repoherd.yml` on your default branch (see [Configuration](configuration.md)).
+
+To remove it completely:
+
+1. **If `repoherd/checks` is a required status check, remove it first** from your branch protection rule or ruleset (see [Make the checks required](setup.md#make-the-checks-required)). Otherwise every pull request stays blocked waiting for a status that will never arrive.
+2. Delete `.github/workflows/repoherd.yml` and `.github/repoherd.yml` from your default branch.
+3. If you added an Actions policy for `pull_request_target` (see [Allow pull request checks](setup.md#allow-pull-request-checks)), remove it under **Settings → Actions → Policies**.
+
+Existing bot comments, issue assignments, and `size: S` / `size: M` / `size: L` labels stay behind on your issues and pull requests unless you remove them manually.
