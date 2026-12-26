@@ -97,6 +97,12 @@ npx github:Viranshul-P/repoherd review 123
 
 It opens the pull request in a separate folder (a git worktree) next to your repository. Your own branch and unsaved work stay untouched, and nothing from the pull request is run.
 
+When you're done, remove the folder:
+
+```bash
+npx github:Viranshul-P/repoherd clean 123
+```
+
 ## Is it safe?
 
 - It changes nothing until you say `mode: active`.

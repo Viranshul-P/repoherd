@@ -66,6 +66,9 @@ describe("repoherd review", () => {
       ["review"],
       ["review", "0"],
       ["review", "--force"],
+      ["clean"],
+      ["clean", "0"],
+      ["clean", "7", "x"],
       ["init", "x"],
       ["review", "7", "origin", "x"],
     ]) {
@@ -112,5 +115,37 @@ describe("repoherd init", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("not a git repository");
     expect(existsSync(join(dir, ".github"))).toBe(false);
+  });
+});
+
+describe("repoherd clean", () => {
+  it("removes the pull request folder", () => {
+    const folder = `${local}-pr-7`;
+    if (!existsSync(folder)) {
+      expect(run("review", "7").status).toBe(0);
+    }
+    const result = run("clean", "7");
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain(`Removed ${folder.replaceAll("\\", "/")}`);
+    expect(existsSync(folder)).toBe(false);
+  });
+
+  it("explains when there is nothing to remove", () => {
+    const result = run("clean", "999");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("No folder to remove");
+    expect(existsSync(`${local}-pr-999`)).toBe(false);
+  });
+
+  it("refuses to remove when there are unsaved changes", () => {
+    expect(run("review", "7").status).toBe(0);
+    const folder = `${local}-pr-7`;
+    writeFileSync(join(folder, "file.txt"), "unsaved change");
+
+    const result = run("clean", "7");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("modified or untracked files");
+    expect(existsSync(folder)).toBe(true);
   });
 });
