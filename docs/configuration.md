@@ -43,3 +43,20 @@ More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/is
 ## Size labels: `pr_size`
 
 Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more). Lock files and generated files count too.
+
+## Action inputs
+
+The workflow step accepts two inputs (defined in [`action.yml`](../action.yml)):
+
+| Input          | What it does                                                                                                 | Default                |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `github-token` | Token used to read the repository and act on issues and pull requests. The default workflow token is enough. | `${{ github.token }}`  |
+| `config-path`  | Path to the RepoHerd configuration file.                                                                     | `.github/repoherd.yml` |
+
+```yaml
+- uses: Viranshul-P/repoherd@v0
+  with:
+    config-path: .github/repoherd-config.yml
+```
+
+Whatever `config-path` you set, RepoHerd always reads the file from your **default branch** so a pull request can never change the rules it is judged by.
