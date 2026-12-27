@@ -85,7 +85,7 @@ jobs:
 mode: active
 ```
 
-All options are in [docs/configuration.md](docs/configuration.md).
+All options are in [docs/configuration.md](docs/configuration.md). Ready-to-copy setups are in [docs/examples.md](docs/examples.md).
 
 ## Review a pull request in its own folder
 
