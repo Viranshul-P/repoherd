@@ -16,6 +16,9 @@ checks:
   skip_maintainers: true # don't check pull requests by maintainers (default true)
   linked_issue:
     enabled: true # default true
+  blocked_files:
+    enabled: true # default false
+    paths: [dist/, package-lock.json]
 
 pr_size:
   enabled: true # default false
@@ -38,11 +41,23 @@ If RepoHerd says no, it replies with the reason. A command only counts when it i
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check          | What it checks                                                | Options   | Default |
-| -------------- | ------------------------------------------------------------- | --------- | ------- |
-| `linked_issue` | The pull request closes at least one issue in the repository. | `enabled` | on      |
+| Check           | What it checks                                                | Options            | Default |
+| --------------- | ------------------------------------------------------------- | ------------------ | ------- |
+| `linked_issue`  | The pull request closes at least one issue in the repository. | `enabled`          | on      |
+| `blocked_files` | No configured blocked paths are changed.                      | `enabled`, `paths` | off     |
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
+
+### Blocked files
+
+The `blocked_files` check is disabled by default and its paths list is empty.
+
+Paths ending in `/` match folder prefixes. Other paths match exact filenames.
+Matching is case-sensitive. Renamed files are checked using both their current
+and previous paths.
+
+The check reports up to five matching paths and the number of remaining matches,
+with instructions to restore the blocked files.
 
 ## Size labels: `pr_size`
 

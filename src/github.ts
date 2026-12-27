@@ -65,7 +65,11 @@ export class OctokitGitHub implements Reader, Writer {
       pull_number: pr,
       per_page: 100,
     });
-    return files.map((file) => file.filename);
+    return [
+      ...new Set(
+        files.flatMap((file) => (file.previous_filename ? [file.filename, file.previous_filename] : [file.filename])),
+      ),
+    ];
   }
 
   async openIssuesAssignedTo(login: string): Promise<number[]> {
