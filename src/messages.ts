@@ -39,6 +39,6 @@ export const messages = {
   blockedFilesFound: (files: string[]) => {
     const shown = files.slice(0, 5).map(code).join(", ");
     const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
-    return `Blocked files changed: ${shown}${remaining}. To undo a change, run `git checkout <base branch> -- <file>`, or delete the file if it is new. Then commit and push.`;
+    return `Blocked files changed: ${shown}${remaining}. To undo a change, run \`git checkout <base branch> -- <file>\`, or delete the file if it is new. Then commit and push.`;
   },
 };
