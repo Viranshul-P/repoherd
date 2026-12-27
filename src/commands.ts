@@ -1,6 +1,21 @@
 export const COMMANDS = ["take", "release"] as const;
 export type Command = (typeof COMMANDS)[number];
 
+function findClosingBackticks(line: string, start: number, count: number): number {
+  let i = start;
+  while (i < line.length) {
+    if (line[i] === "`") {
+      let end = i;
+      while (end < line.length && line[end] === "`") end++;
+      if (end - i === count) return i;
+      i = end;
+    } else {
+      i++;
+    }
+  }
+  return -1;
+}
+
 /**
  * Find /commands in a comment. A command must be alone on its line, outside code blocks,
  * block quotes and indented code, so quoting someone's "/take" never triggers anything.
@@ -22,26 +37,39 @@ export function parseCommands(body: string): Command[] {
     }
 
     let cleaned = "";
-    let rest = line;
-    while (rest.length > 0) {
+    let i = 0;
+    while (i < line.length) {
       if (inHtmlComment) {
-        const end = rest.indexOf("-->");
+        const end = line.indexOf("-->", i);
         if (end === -1) {
-          rest = "";
-          break;
-        }
-        inHtmlComment = false;
-        rest = rest.slice(end + 3);
-      } else {
-        const start = rest.indexOf("<!--");
-        if (start === -1) {
-          cleaned += rest;
-          rest = "";
+          i = line.length;
         } else {
-          cleaned += rest.slice(0, start);
-          inHtmlComment = true;
-          rest = rest.slice(start + 4);
+          inHtmlComment = false;
+          i = end + 3;
         }
+      } else if (line[i] === "`") {
+        let tickEnd = i;
+        while (tickEnd < line.length && line[tickEnd] === "`") tickEnd++;
+        const tickCount = tickEnd - i;
+        const closeIdx = findClosingBackticks(line, tickEnd, tickCount);
+        if (closeIdx !== -1) {
+          cleaned += line.slice(i, closeIdx + tickCount);
+          i = closeIdx + tickCount;
+        } else {
+          cleaned += line.slice(i, tickEnd);
+          i = tickEnd;
+        }
+      } else if (line.startsWith("<!--", i)) {
+        inHtmlComment = true;
+        i += 4;
+      } else {
+        const nextTick = line.indexOf("`", i);
+        const nextComment = line.indexOf("<!--", i);
+        let next = line.length;
+        if (nextTick !== -1 && nextTick < next) next = nextTick;
+        if (nextComment !== -1 && nextComment < next) next = nextComment;
+        cleaned += line.slice(i, next);
+        i = next;
       }
     }
 

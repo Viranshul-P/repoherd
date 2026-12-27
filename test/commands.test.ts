@@ -28,6 +28,13 @@ describe("parseCommands", () => {
     expect(parseCommands("<!-- /release -->\n/take")).toEqual(["take"]);
   });
 
+  it("ignores HTML comment openers inside inline backtick code spans", () => {
+    expect(parseCommands("Use `<!--` to hide text\n\n/take")).toEqual(["take"]);
+    expect(parseCommands("Use `` `<!--` `` to hide text\n\n/take")).toEqual(["take"]);
+    expect(parseCommands("stray ` <!-- /take -->")).toEqual([]);
+    expect(parseCommands("stray ` <!--\n/take\n-->")).toEqual([]);
+  });
+
   it("ignores commands inside nested code fences", () => {
     expect(parseCommands("~~~\n```\n/take\n~~~\n")).toEqual([]);
     expect(parseCommands("~~~\n```\n/take\n~~~\n/take")).toEqual(["take"]);
