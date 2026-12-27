@@ -39,5 +39,5 @@ export function parseCommands(body: string): Command[] {
  * ignoring longer words like "/takeover", quotes, and code blocks.
  */
 export function parseCommandHints(body: string): Command[] {
-  return matchCommand(/^\/([a-z]+)[^a-z].*$/i, body);
+  return matchCommand(/^\/([a-z]+)(?![\w/-]).+$/i, body);
 }

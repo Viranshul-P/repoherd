@@ -18,7 +18,8 @@ export async function runClaims(event: Event, config: Config, reader: Reader): P
 
   if (commands.length === 0) {
     const [hint] = parseCommandHints(event.comment.body);
-    return hint ? reply(m.commandNotAlone(user, hint)) : [];
+    if (!hint) return [];
+    return reply(event.isPullRequest ? m.isPullRequest(user) : m.commandNotAlone(user, hint));
   }
 
   if (event.isPullRequest) return reply(m.isPullRequest(user));

@@ -116,4 +116,10 @@ describe("claims", () => {
     expect(types(validToo)).toEqual(["assign", "comment"]);
     expect(firstComment(validToo)).toContain("now assigned to you");
   });
+
+  it("answers hinted commands on pull requests with the pull request message", async () => {
+    const actions = await runClaims(event("/take please", { isPullRequest: true }), config, reader());
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("not pull requests");
+  });
 });

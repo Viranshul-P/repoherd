@@ -26,11 +26,15 @@ describe("parseCommandHints", () => {
   it("detects /take or /release followed by extra text", () => {
     expect(parseCommandHints("/take please")).toEqual(["take"]);
     expect(parseCommandHints("/take.")).toEqual(["take"]);
+    expect(parseCommandHints("/take, thanks")).toEqual(["take"]);
     expect(parseCommandHints("/RELEASE @bob")).toEqual(["release"]);
   });
 
-  it("ignores longer words, exact commands, quotes, and code blocks", () => {
+  it("ignores longer words, hyphen/slash/digit suffixes, exact commands, quotes, and code blocks", () => {
     expect(parseCommandHints("/takeover")).toEqual([]);
+    expect(parseCommandHints("/release-notes are ready")).toEqual([]);
+    expect(parseCommandHints("/release/v1 is the branch")).toEqual([]);
+    expect(parseCommandHints("/take2")).toEqual([]);
     expect(parseCommandHints("/take")).toEqual([]);
     expect(parseCommandHints("> /take please")).toEqual([]);
     expect(parseCommandHints("```\n/take please\n```")).toEqual([]);
