@@ -6,6 +6,7 @@ import { toEvent } from "./context.js";
 import { runChecks } from "./features/checks.js";
 import { runClaims } from "./features/claims.js";
 import { runPrSize } from "./features/pr-size.js";
+import { runPathLabels } from "./features/path-labels.js";
 import { OctokitGitHub } from "./github.js";
 
 async function main(): Promise<void> {
@@ -28,6 +29,7 @@ async function main(): Promise<void> {
     ...(await runClaims(event, config, gh)),
     ...(await runChecks(event, config, gh)),
     ...(await runPrSize(event, config, gh)),
+    ...(await runPathLabels(event, config, gh)),
   ];
 
   await execute(actions, config.mode, gh, async (lines) => {

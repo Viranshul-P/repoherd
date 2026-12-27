@@ -8,6 +8,7 @@ describe("parseConfig", () => {
       claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
       checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
       pr_size: { enabled: false },
+      path_labels: {},
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
   });
@@ -16,6 +17,16 @@ describe("parseConfig", () => {
     const c = parseConfig("mode: active\nclaims:\n  max_per_user: 3");
     expect(c.mode).toBe("active");
     expect(c.claims).toEqual({ enabled: true, max_per_user: 3, blocked_labels: [] });
+  });
+
+  it("accepts path label mappings", () => {
+    const c = parseConfig("path_labels:\n  docs: [docs/, README.md]");
+    expect(c.path_labels).toEqual({ docs: ["docs/", "README.md"] });
+  });
+
+  it("rejects invalid path label mappings", () => {
+    expect(() => parseConfig("path_labels:\n  docs: true")).toThrow(/path_labels/);
+    expect(() => parseConfig("path_labels:\n  docs: [123]")).toThrow(/path_labels/);
   });
 
   it("rejects typos and bad values with a readable message", () => {

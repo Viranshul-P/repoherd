@@ -12,6 +12,8 @@ export interface IssueState {
 export interface Reader {
   /** Fresh state, not the event payload: another run may have changed it since the event fired. */
   issue(issue: number): Promise<IssueState>;
+  /** Paths of all files changed by this pull request. */
+  changedFiles(pr: number): Promise<string[]>;
   /** Numbers of open issues (not PRs) in this repo assigned to `login`. */
   openIssuesAssignedTo(login: string): Promise<number[]>;
   /** Issues in this repo that the PR will close (`Closes #12`, or linked in the sidebar). */
@@ -55,6 +57,15 @@ export class OctokitGitHub implements Reader, Writer {
       assignees: (data.assignees ?? []).map((a) => a.login),
       labels: data.labels.map((l) => (typeof l === "string" ? l : (l.name ?? ""))),
     };
+  }
+
+  async changedFiles(pr: number): Promise<string[]> {
+    const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100,
+    });
+    return files.map((file) => file.filename);
   }
 
   async openIssuesAssignedTo(login: string): Promise<number[]> {

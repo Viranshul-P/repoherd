@@ -8,6 +8,7 @@ export function fakeReader(overrides: Partial<Reader> = {}): Reader {
   const openIssue: IssueState = { state: "open", isPullRequest: false, assignees: [], labels: [] };
   return {
     issue: async () => openIssue,
+    changedFiles: async () => [],
     openIssuesAssignedTo: async () => [],
     linkedIssues: async () => [],
     findBotComment: async () => null,

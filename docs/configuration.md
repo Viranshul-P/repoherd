@@ -19,6 +19,10 @@ checks:
 
 pr_size:
   enabled: true # default false
+
+path_labels:
+  docs: [docs/, README.md]
+  frontend: [frontend/]
 ```
 
 ## Issue claims: `claims`
@@ -43,3 +47,15 @@ More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/is
 ## Size labels: `pr_size`
 
 Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more). Lock files and generated files count too.
+
+## Path labels: `path_labels`
+
+Automatically adds labels to pull requests based on the files they change.
+
+Each label maps to a list of case-sensitive path prefixes. A label is added when
+at least one changed file starts with any of its configured prefixes.
+
+- Multiple labels can match the same pull request.
+- Existing labels are not added again or removed.
+- Bot pull requests are ignored.
+- The default is an empty map, so the feature is off by default.
