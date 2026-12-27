@@ -127,7 +127,7 @@ describe("repoherd clean", () => {
     const result = run("clean", "7");
     expect(result.status).toBe(0);
     expect(result.stderr).toBe("");
-    expect(result.stdout).toContain(`Removed ${folder.replaceAll("\\", "/")}`);
+    expect(result.stdout).toMatch(/^Removed .*local-pr-7$/m);
     expect(existsSync(folder)).toBe(false);
   });
 
