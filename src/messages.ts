@@ -34,7 +34,10 @@ export const messages = {
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
   blockedFilesOk: () => "No blocked files changed.",
   blockedFilesFound: (files: string[]) => {
-    const shown = files.slice(0, 5).join(", ");
+    const shown = files
+      .slice(0, 5)
+      .map((file) => `\`${file}\``)
+      .join(", ");
     const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
     return `Blocked files changed: ${shown}${remaining}. Restore these paths to their base branch state and commit the correction.`;
   },

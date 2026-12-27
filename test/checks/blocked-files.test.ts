@@ -50,6 +50,11 @@ describe("blocked_files check", () => {
     expect(result.message).toContain("dist/index.js");
   });
 
+  it("wraps filenames in backticks", async () => {
+    const result = await run(["dist/@someone.js"]);
+    expect(result.message).toContain("`dist/@someone.js`");
+  });
+
   it("passes when no files are changed", async () => {
     expect((await run([])).passed).toBe(true);
   });
