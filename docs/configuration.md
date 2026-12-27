@@ -34,9 +34,21 @@ If RepoHerd says no, it replies with the reason. A command only counts when it i
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check          | What it checks                                                | Options   | Default |
-| -------------- | ------------------------------------------------------------- | --------- | ------- |
-| `linked_issue` | The pull request closes at least one issue in the repository. | `enabled` | on      |
+| Check             | What it checks                                                                          | Options                                                              | Default |
+| ----------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------- |
+| `linked_issue`    | The pull request closes at least one issue in the repository.                           | `enabled`                                                            | on      |
+| `template_filled` | The required Markdown headings exist and contain content beyond comments or whitespace. | `enabled`, `required_sections` (list of heading texts, default `[]`) | off     |
+
+For example, require contributors to describe their changes and how they tested them:
+
+```yaml
+checks:
+  template_filled:
+    enabled: true
+    required_sections: ["What changed", "How I tested it"]
+```
+
+Heading names are matched without regard to case or surrounding whitespace. Any Markdown heading level is accepted; each section ends at the next heading. HTML comments do not count as content. An empty list means nothing is required.
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 
