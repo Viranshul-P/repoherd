@@ -1,6 +1,6 @@
 # Example configurations
 
-Three ready-to-use `.github/repoherd.yml` files you can copy into your default branch. For every available option and its default, see [configuration.md](configuration.md).
+Three ready-to-use `.github/repoherd.yml` files you can copy into your default branch. For every available option and its default, see [configuration.md](configuration.md). New to RepoHerd? Start with `mode: shadow`, which only reports what it would do, and switch to `active` when you're happy with it.
 
 ## Small personal project
 
@@ -12,13 +12,10 @@ claims:
   max_per_user: 1
 
 checks:
-  enabled: true
-  skip_maintainers: true
-  linked_issue:
-    enabled: false
+  enabled: false
 ```
 
-Limiting each contributor to one claimed issue keeps a small project moving without stalled work, and skipping maintainers avoids extra friction on your own pull requests. Turning off `linked_issue` lets quick fixes and small improvements land without requiring an issue first.
+Limiting each contributor to one claimed issue keeps a small project moving without stalled work. Turning off `checks` lets quick fixes and small improvements land without requiring an issue first.
 
 ## Busy project with many newcomers
 
@@ -53,10 +50,7 @@ claims:
   enabled: false
 
 checks:
-  enabled: true
-  skip_maintainers: true
-  linked_issue:
-    enabled: false
+  enabled: false
 
 pr_size:
   enabled: true
