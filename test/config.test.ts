@@ -27,6 +27,8 @@ describe("parseConfig", () => {
   it("rejects invalid path label mappings", () => {
     expect(() => parseConfig("path_labels:\n  docs: true")).toThrow(/path_labels/);
     expect(() => parseConfig("path_labels:\n  docs: [123]")).toThrow(/path_labels/);
+    expect(() => parseConfig('path_labels:\n  docs: [""]')).toThrow(/path_labels/);
+    expect(() => parseConfig('path_labels:\n  "": [docs/]')).toThrow(/path_labels/);
   });
 
   it("rejects typos and bad values with a readable message", () => {

@@ -27,7 +27,7 @@ const ConfigSchema = z.strictObject({
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
-  path_labels: z.record(z.string(), z.array(z.string())).default({}),
+  path_labels: z.record(z.string().min(1), z.array(z.string().min(1))).default({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
