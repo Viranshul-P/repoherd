@@ -21,7 +21,7 @@ describe("blocked_files check", () => {
     const result = await run(["dist/index.cjs"]);
     expect(result.passed).toBe(false);
     expect(result.message).toContain("dist/index.cjs");
-    expect(result.message).toContain("Restore");
+    expect(result.message).toContain("git checkout <base branch> -- <file>");
   });
 
   it("rejects an exact blocked filename", async () => {
@@ -53,6 +53,18 @@ describe("blocked_files check", () => {
   it("wraps filenames in backticks", async () => {
     const result = await run(["dist/@someone.js"]);
     expect(result.message).toContain("`dist/@someone.js`");
+  });
+
+  it("sanitizes backticks and mentions in filenames", async () => {
+    const result = await run(["dist/`@octocat`.js"]);
+    expect(result.message).toContain("`dist/ @octocat .js`");
+    expect(result.message).not.toContain("`@octocat`");
+  });
+
+  it("sanitizes table separators in filenames", async () => {
+    const result = await run(["dist/a|b.js"]);
+    expect(result.message).toContain("`dist/a b.js`");
+    expect(result.message).not.toContain("dist/a|b.js");
   });
 
   it("passes when no files are changed", async () => {
