@@ -30,9 +30,21 @@ RepoHerd is a free GitHub Action that does those chores **by your rules**, on an
 | **Tests:** explain failures, re-run flaky ones     | 🔜 Planned |                                                          |
 | **Merging:** merge by your rules, then clean up    | 🔜 Planned |                                                          |
 | **Housekeeping:** reminders and a weekly summary   | 🔜 Planned |                                                          |
-![RepoHerd issue claiming with /take and /release](docs/images/claim.png)
 
-![RepoHerd pull request check comment](docs/images/checks.png)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/claim.png" alt="RepoHerd issue claiming with /take and /release" width="100%">
+      <br>
+      <sub>Claim or release an issue with a single comment.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/checks.png" alt="RepoHerd pull request check comment" width="100%">
+      <br>
+      <sub>Get clear pull request checks that update as the work changes.</sub>
+    </td>
+  </tr>
+</table>
 
 Every job is split into small issues that anyone can pick up. See the [roadmap](ROADMAP.md).
 
