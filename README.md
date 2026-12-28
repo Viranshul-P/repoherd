@@ -109,7 +109,7 @@ Found a security problem? [Report it privately](SECURITY.md).
 ## Join in
 
 Beginners are welcome.
-Setup is one command and the tests need no accounts or keys.
+Setup is one command, and the tests need no accounts or keys.
 
 - **Want a task?** Read [Start here](https://github.com/Viranshul-P/repoherd/issues/24), pick a [good first issue](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee) and comment `/take`.
 - **Have your own goal?** Tell us which chore you want gone in [Ideas](https://github.com/Viranshul-P/repoherd/discussions/categories/ideas). If it helps maintainers, we'll help you build it here.
