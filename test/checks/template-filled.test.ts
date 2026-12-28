@@ -55,6 +55,18 @@ describe("template_filled check", () => {
     );
   });
 
+  it("allows triple-backtick inline code without swallowing later headings", async () => {
+    expect((await run("## What changed\n```npm run all```\n## How I tested it\nPassed.")).passed).toBe(true);
+  });
+
+  it("keeps a literal comment opener inside inline code", async () => {
+    expect((await run("## What changed\nStrip `<!--` from the text.\n## How I tested it\nPassed.")).passed).toBe(true);
+  });
+
+  it("keeps an unclosed comment opener inside fenced code", async () => {
+    expect((await run("## What changed\n```html\n<!--\n```\n## How I tested it\nPassed.")).passed).toBe(true);
+  });
+
   it("is opt-in and reports a failing commit status when configured", async () => {
     const event = prEvent({ body: "## What changed\n<!-- fill it in -->" });
     const disabled = parseConfig("checks:\n  linked_issue:\n    enabled: false");

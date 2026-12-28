@@ -10,10 +10,13 @@ function filledSections(body: string): Set<string> {
   let section: string | undefined;
   let fence: string | undefined;
 
+  // Match backtick code first so literal comment markers do not hide later headings.
   // Keep line breaks so a comment cannot accidentally join two Markdown lines.
-  const visible = body.replace(/<!--[\s\S]*?(?:-->|$)/g, (comment) => comment.replace(/[^\r\n]/g, ""));
+  const visible = body.replace(/(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)|<!--[\s\S]*?(?:-->|$)/g, (match) =>
+    match.startsWith("`") ? match : match.replace(/[^\r\n]/g, ""),
+  );
   for (const line of visible.split(/\r?\n/)) {
-    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    const marker = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$/.exec(line);
     const delimiter = marker?.[1];
     if (fence) {
       if (delimiter && delimiter[0] === fence[0] && delimiter.length >= fence.length && !marker?.[2]?.trim()) {
