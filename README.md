@@ -33,12 +33,17 @@ RepoHerd is a free GitHub Action that does those chores **by your rules**, on an
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center">
       <img src="docs/images/claim.png" alt="RepoHerd issue claiming with /take and /release" width="100%">
       <br>
       <sub>Claim or release an issue with a single comment.</sub>
     </td>
-    <td align="center" width="50%">
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center">
       <img src="docs/images/checks.png" alt="RepoHerd pull request check comment" width="100%">
       <br>
       <sub>Get clear pull request checks that update as the work changes.</sub>
