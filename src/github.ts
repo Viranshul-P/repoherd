@@ -8,6 +8,11 @@ export interface IssueState {
   labels: string[];
 }
 
+export interface PullRequestRef {
+  number: number;
+  author: string;
+}
+
 /** Read-only queries features may make. Tests use a fake; production uses OctokitGitHub. */
 export interface Reader {
   /** Fresh state, not the event payload: another run may have changed it since the event fired. */
@@ -16,6 +21,8 @@ export interface Reader {
   openIssuesAssignedTo(login: string): Promise<number[]>;
   /** Issues in this repo that the PR will close (`Closes #12`, or linked in the sidebar). */
   linkedIssues(pr: number): Promise<number[]>;
+  /** Open PRs in this repo that will close the issue, drafts included. */
+  openPullRequestsClosing(issue: number): Promise<PullRequestRef[]>;
   /** Id of RepoHerd's own earlier comment containing `marker`, or null. */
   findBotComment(issue: number, marker: string): Promise<number | null>;
 }
@@ -82,6 +89,26 @@ export class OctokitGitHub implements Reader, Writer {
     const nodes: any[] = data.repository?.pullRequest?.closingIssuesReferences?.nodes ?? [];
     const here = `${this.owner}/${this.repo}`.toLowerCase();
     return nodes.filter((n) => n.repository.nameWithOwner.toLowerCase() === here).map((n) => n.number);
+  }
+
+  async openPullRequestsClosing(issue: number): Promise<PullRequestRef[]> {
+    const data: any = await this.octokit.graphql(
+      `query($owner: String!, $repo: String!, $issue: Int!) {
+        repository(owner: $owner, name: $repo) {
+          issue(number: $issue) {
+            closedByPullRequestsReferences(first: 25, includeClosedPrs: false) {
+              nodes { number author { login } repository { nameWithOwner } }
+            }
+          }
+        }
+      }`,
+      { owner: this.owner, repo: this.repo, issue },
+    );
+    const nodes: any[] = data.repository?.issue?.closedByPullRequestsReferences?.nodes ?? [];
+    const here = `${this.owner}/${this.repo}`.toLowerCase();
+    return nodes
+      .filter((n) => n.repository.nameWithOwner.toLowerCase() === here)
+      .map((n) => ({ number: n.number, author: n.author?.login ?? "ghost" })); // null once the account is deleted
   }
 
   async findBotComment(issue: number, marker: string): Promise<number | null> {

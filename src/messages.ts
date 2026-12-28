@@ -32,4 +32,8 @@ export const messages = {
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
+  duplicatePrNone: () => "No other open pull request closes the same issue.",
+  duplicatePrFound: (others: { number: number; author: string }[]) =>
+    `Already being worked on in ${others.map((o) => `#${o.number} by @${o.author}`).join(", ")}. ` +
+    `Talk to each other in the linked issue and agree on one pull request, then close the other.`,
 };

@@ -10,6 +10,7 @@ export function fakeReader(overrides: Partial<Reader> = {}): Reader {
     issue: async () => openIssue,
     openIssuesAssignedTo: async () => [],
     linkedIssues: async () => [],
+    openPullRequestsClosing: async () => [],
     findBotComment: async () => null,
     ...overrides,
   };
