@@ -30,6 +30,9 @@ RepoHerd is a free GitHub Action that does those chores **by your rules**, on an
 | **Tests:** explain failures, re-run flaky ones     | 🔜 Planned |                                                          |
 | **Merging:** merge by your rules, then clean up    | 🔜 Planned |                                                          |
 | **Housekeeping:** reminders and a weekly summary   | 🔜 Planned |                                                          |
+![RepoHerd issue claiming with /take and /release](docs/images/claim.png)
+
+![RepoHerd pull request check comment](docs/images/checks.png)
 
 Every job is split into small issues that anyone can pick up. See the [roadmap](ROADMAP.md).
 
