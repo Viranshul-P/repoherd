@@ -6,7 +6,12 @@ describe("parseConfig", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
       claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
-      checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
+      checks: {
+        enabled: true,
+        skip_maintainers: true,
+        linked_issue: { enabled: true },
+        author_assigned: { enabled: false },
+      },
       pr_size: { enabled: false },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
@@ -16,6 +21,12 @@ describe("parseConfig", () => {
     const c = parseConfig("mode: active\nclaims:\n  max_per_user: 3");
     expect(c.mode).toBe("active");
     expect(c.claims).toEqual({ enabled: true, max_per_user: 3, blocked_labels: [] });
+  });
+
+  it("allows enabling author_assigned explicitly", () => {
+    const c = parseConfig("checks:\n  author_assigned:\n    enabled: true");
+    expect(c.checks).toMatchObject({ author_assigned: { enabled: true } });
+    expect(() => parseConfig("checks:\n  author_assigned:\n    enabled: yes")).toThrow(/author_assigned/);
   });
 
   it("rejects typos and bad values with a readable message", () => {
