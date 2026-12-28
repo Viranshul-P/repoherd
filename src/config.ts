@@ -7,6 +7,7 @@ const ClaimsSchema = z.strictObject({
   enabled: z.boolean().default(true),
   max_per_user: z.number().int().min(1).max(50).default(2),
   blocked_labels: z.array(z.string()).default([]),
+  required_labels: z.array(z.string()).default([]),
 });
 
 // Each check brings its own schema, so adding a check never means editing this file.

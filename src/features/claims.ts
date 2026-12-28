@@ -37,6 +37,11 @@ export async function runClaims(event: Event, config: Config, reader: Reader): P
   const blocked = issue.labels.filter((l) => config.claims.blocked_labels.some((b) => same(b, l)));
   if (blocked.length > 0) return reply(m.blocked(user, blocked));
 
+  const required = config.claims.required_labels;
+  if (required.length > 0 && !issue.labels.some((label) => required.some((r) => same(r, label)))) {
+    return reply(m.requiredLabels(user, required));
+  }
+
   const held = (await reader.openIssuesAssignedTo(user)).filter((i) => i !== n);
   if (held.length >= config.claims.max_per_user) return reply(m.limit(user, config.claims.max_per_user, held));
 

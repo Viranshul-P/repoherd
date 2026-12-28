@@ -14,6 +14,8 @@ export const messages = {
   isPullRequest: (user: string) => `@${user}, \`/take\` works on issues, not pull requests.`,
   blocked: (user: string, labels: string[]) =>
     `@${user}, issues labelled ${labels.map((l) => `\`${l}\``).join(", ")} can't be claimed with \`/take\`.`,
+  requiredLabels: (user: string, labels: string[]) =>
+    `@${user}, please pick an open issue with at least one of these labels: ${labels.map((l) => `\`${l}\``).join(", ")}.`,
   limit: (user: string, max: number, held: number[]) =>
     `@${user}, you already have ${held.length} open assigned issue${held.length === 1 ? "" : "s"} here (${list(held)}), and the limit is ${max}. ` +
     `Finish one, or comment \`/release\` on it, then try again.`,

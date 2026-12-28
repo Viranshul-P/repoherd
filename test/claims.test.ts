@@ -96,3 +96,65 @@ describe("claims", () => {
     expect(await runClaims(event("/take"), off, reader())).toEqual([]);
   });
 });
+
+describe("required claim labels", () => {
+  const restricted = parseConfig(
+    "claims:\n  max_per_user: 2\n  blocked_labels: [maintainers-only]\n  required_labels: [SWoC27, help-wanted]",
+  );
+
+  it("keeps claims unrestricted when the required list is empty", async () => {
+    expect(types(await runClaims(event("/take"), config, reader({ labels: ["bug"] })))).toEqual(["assign", "comment"]);
+  });
+
+  it("accepts any one required label, ignoring case", async () => {
+    expect(types(await runClaims(event("/take"), restricted, reader({ labels: ["bug", "SWOC27"] })))).toEqual([
+      "assign",
+      "comment",
+    ]);
+    expect(types(await runClaims(event("/take"), restricted, reader({ labels: ["help-wanted"] })))).toEqual([
+      "assign",
+      "comment",
+    ]);
+  });
+
+  it("refuses missing required labels and lists the allowed labels", async () => {
+    for (const labels of [[], ["bug"]]) {
+      const actions = await runClaims(event("/take"), restricted, reader({ labels }));
+      expect(types(actions)).toEqual(["comment"]);
+      expect(firstComment(actions)).toContain("SWoC27");
+      expect(firstComment(actions)).toContain("help-wanted");
+    }
+  });
+
+  it("checks blocked labels before required labels", async () => {
+    for (const labels of [["maintainers-only", "SWoC27"], ["maintainers-only"]]) {
+      const actions = await runClaims(event("/take"), restricted, reader({ labels }));
+      expect(types(actions)).toEqual(["comment"]);
+      expect(firstComment(actions)).toContain("can't be claimed");
+      expect(firstComment(actions)).not.toContain("at least one");
+    }
+  });
+
+  it("checks missing required labels before the per-person limit", async () => {
+    const actions = await runClaims(event("/take"), restricted, reader({ labels: [] }, [1, 2]));
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("at least one");
+    expect(firstComment(actions)).not.toContain("limit");
+    const atLimit = await runClaims(event("/take"), restricted, reader({ labels: ["SWoC27"] }, [1, 2]));
+    expect(firstComment(atLimit)).toContain("limit");
+  });
+
+  it("keeps existing closed and assigned issue refusals before the required label check", async () => {
+    expect(firstComment(await runClaims(event("/take"), restricted, reader({ state: "closed" })))).toContain("closed");
+    expect(firstComment(await runClaims(event("/take"), restricted, reader({ assignees: ["alice"] })))).toContain(
+      "already assigned to you",
+    );
+    expect(firstComment(await runClaims(event("/take"), restricted, reader({ assignees: ["bob"] })))).toContain("@bob");
+  });
+
+  it("does not restrict release when labels are absent", async () => {
+    expect(types(await runClaims(event("/release"), restricted, reader({ assignees: ["alice"], labels: [] })))).toEqual(
+      ["unassign", "comment"],
+    );
+  });
+});

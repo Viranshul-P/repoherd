@@ -10,6 +10,7 @@ claims:
   max_per_user: 2 # open issues one person can hold, 1 to 50 (default 2)
   blocked_labels: # issues with these labels can't be taken (default none)
     - maintainers-only
+  required_labels: [] # issues must have at least one of these labels (default none)
 
 checks:
   enabled: true # default true
@@ -23,10 +24,12 @@ pr_size:
 
 ## Issue claims: `claims`
 
-| Comment    | What happens                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| `/take`    | You get the issue, unless it's closed, taken, has a blocked label, or you already hold too many. |
-| `/release` | You give the issue back so someone else can take it.                                             |
+| Comment    | What happens                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `/take`    | You get the issue, unless it's closed, taken, has a blocked label, lacks a required label, or you already hold too many. |
+| `/release` | You give the issue back so someone else can take it.                                                                     |
+
+Set `required_labels: [SWoC27]` under `claims` to restrict claims to program issues. When the list is non-empty, an issue needs at least one of the listed labels (case-insensitive); blocked labels still take precedence. An empty list makes no additional restriction. `/release` is unchanged.
 
 If RepoHerd says no, it replies with the reason. A command only counts when it is alone on its line, so quoting someone else's `/take` does nothing.
 
