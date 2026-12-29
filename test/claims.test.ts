@@ -7,7 +7,10 @@ import { fakeReader } from "./fakes.js";
 
 const config = parseConfig("claims:\n  max_per_user: 2\n  blocked_labels: [maintainers-only]");
 
-function event(body: string, opts: { author?: string; isPullRequest?: boolean; bot?: boolean } = {}): Event {
+function event(
+  body: string,
+  opts: { author?: string; isPullRequest?: boolean; bot?: boolean; maintainer?: boolean } = {},
+): Event {
   return {
     kind: "issue_comment",
     owner: "o",
@@ -15,7 +18,12 @@ function event(body: string, opts: { author?: string; isPullRequest?: boolean; b
     defaultBranch: "main",
     issueNumber: 7,
     isPullRequest: opts.isPullRequest ?? false,
-    comment: { body, author: opts.author ?? "alice", authorIsBot: opts.bot ?? false },
+    comment: {
+      body,
+      author: opts.author ?? "alice",
+      authorIsBot: opts.bot ?? false,
+      authorIsMaintainer: opts.maintainer ?? false,
+    },
   };
 }
 
@@ -87,6 +95,53 @@ describe("claims", () => {
   it("refuses a comment with both commands", async () => {
     const actions = await runClaims(event("/take\n/release"), config, reader());
     expect(firstComment(actions)).toContain("both");
+  });
+
+  it("lets a maintainer release someone else's claim, and tells both", async () => {
+    const e = event("/release @alice", { author: "max", maintainer: true });
+    const actions = await runClaims(e, config, reader({ assignees: ["bob", "Alice"] }));
+    expect(actions[0]).toEqual({ type: "unassign", issue: 7, login: "Alice" });
+    expect(types(actions)).toEqual(["unassign", "comment"]);
+    expect(firstComment(actions)).toContain("@Alice");
+    expect(firstComment(actions)).toContain("@max");
+  });
+
+  it("refuses /release @user from anyone else", async () => {
+    const e = event("/release @bob", { author: "alice" });
+    const actions = await runClaims(e, config, reader({ assignees: ["bob"] }));
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("only maintainers");
+  });
+
+  it("says so, without notifying them, when that user isn't assigned", async () => {
+    const e = event("/release @carol", { author: "max", maintainer: true });
+    const actions = await runClaims(e, config, reader({ assignees: ["bob"] }));
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("isn't assigned to `carol`");
+    expect(firstComment(actions)).not.toContain("@carol");
+  });
+
+  it("does nothing for an invalid username", async () => {
+    const e = event("/release @bob--x", { author: "max", maintainer: true });
+    expect(await runClaims(e, config, reader({ assignees: ["bob"] }))).toEqual([]);
+  });
+
+  it("only releases the maintainer's own claim on a bare /release", async () => {
+    const e = event("/release", { author: "max", maintainer: true });
+    const actions = await runClaims(e, config, reader({ assignees: ["bob"] }));
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("isn't assigned to you");
+  });
+
+  it("refuses several releases, or /take with /release @user, in one comment", async () => {
+    const max = { author: "max", maintainer: true };
+    const held = reader({ assignees: ["alice", "bob"] });
+    const two = await runClaims(event("/release @alice\n/release @bob", max), config, held);
+    expect(types(two)).toEqual(["comment"]);
+    expect(firstComment(two)).toContain("one per comment");
+    const mixed = await runClaims(event("/take\n/release @bob", max), config, held);
+    expect(types(mixed)).toEqual(["comment"]);
+    expect(firstComment(mixed)).toContain("both");
   });
 
   it("ignores bots, comments without commands, and a disabled feature", async () => {

@@ -19,6 +19,16 @@ export const messages = {
     `Finish one, or comment \`/release\` on it, then try again.`,
   notAssigned: (user: string) => `@${user}, this issue isn't assigned to you, so there's nothing to release.`,
   bothCommands: (user: string) => `@${user}, that comment has both \`/take\` and \`/release\`. Please post just one.`,
+  severalReleases: (user: string) =>
+    `@${user}, that comment has more than one \`/release\`. Please post one per comment.`,
+  releaseOthersRefused: (user: string) =>
+    `@${user}, only maintainers can release someone else's claim. To give back your own, comment \`/release\` without a name.`,
+  // In backticks: this person has nothing to do with the issue, so don't notify them.
+  targetNotAssigned: (user: string, target: string) =>
+    `@${user}, this issue isn't assigned to \`${target}\`, so there's nothing to release.`,
+  releasedByMaintainer: (maintainer: string, user: string) =>
+    `@${user}, @${maintainer} has unassigned you from this issue so someone else can comment \`/take\`. ` +
+    `Still working on it? Just say so here.`,
 
   // Pull request checks
   checksHeading: "### RepoHerd checks",
