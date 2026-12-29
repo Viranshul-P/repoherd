@@ -69,6 +69,8 @@ export function toEvent(ctx: RawContext): Event {
         author: String(pr.user?.login ?? ""),
         authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
         headSha: String(pr.head?.sha ?? ""),
+        headBranch: String(pr.head?.ref ?? ""),
+        fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
         changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
       },
     };

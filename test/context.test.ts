@@ -85,6 +85,8 @@ describe("toEvent", () => {
         author: "bob",
         authorIsMaintainer: false,
         headSha: "deadbeef",
+        headBranch: "",
+        fromFork: true,
         changedLines: 15,
       },
     });

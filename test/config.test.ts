@@ -6,7 +6,12 @@ describe("parseConfig", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
       claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
-      checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
+      checks: {
+        enabled: true,
+        skip_maintainers: true,
+        linked_issue: { enabled: true },
+        source_branch: { enabled: false, blocked: ["main", "master"] },
+      },
       pr_size: { enabled: false },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));

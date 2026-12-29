@@ -10,6 +10,8 @@ export interface PullRequest {
   /** Owner, member or collaborator of the repository. */
   authorIsMaintainer: boolean;
   headSha: string;
+  headBranch: string;
+  fromFork: boolean;
   /** Lines added plus lines deleted. */
   changedLines: number;
 }
