@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "mode": { "default": "shadow", "type": "string", "enum": ["off", "shadow", "active"] },
+    "claims": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "enabled": { "default": true, "type": "boolean" },
+        "max_per_user": { "default": 2, "type": "integer", "minimum": 1, "maximum": 50 },
+        "blocked_labels": { "default": [], "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "checks": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "enabled": { "default": true, "type": "boolean" },
+        "skip_maintainers": { "default": true, "type": "boolean" },
+        "linked_issue": {
+          "default": {},
+          "type": "object",
+          "properties": { "enabled": { "default": true, "type": "boolean" } },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "pr_size": {
+      "default": {},
+      "type": "object",
+      "properties": { "enabled": { "default": false, "type": "boolean" } },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

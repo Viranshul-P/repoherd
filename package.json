@@ -30,6 +30,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "schema": "esbuild scripts/schema.ts --bundle --platform=node --format=cjs --log-level=warning | node && prettier --write schema.json",
     "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/index.cjs --legal-comments=none",
     "all": "npm run typecheck && npm run format:check && npm test && npm run build"
   },
