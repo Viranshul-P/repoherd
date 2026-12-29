@@ -6,7 +6,12 @@ describe("parseConfig", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
       claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
-      checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
+      checks: {
+        enabled: true,
+        skip_maintainers: true,
+        linked_issue: { enabled: true },
+        signed_off: { enabled: false },
+      },
       pr_size: { enabled: false },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
@@ -16,6 +21,10 @@ describe("parseConfig", () => {
     const c = parseConfig("mode: active\nclaims:\n  max_per_user: 3");
     expect(c.mode).toBe("active");
     expect(c.claims).toEqual({ enabled: true, max_per_user: 3, blocked_labels: [] });
+  });
+
+  it("requires a boolean for signed_off.enabled", () => {
+    expect(() => parseConfig("checks:\n  signed_off:\n    enabled: 1")).toThrow(/signed_off/);
   });
 
   it("rejects typos and bad values with a readable message", () => {

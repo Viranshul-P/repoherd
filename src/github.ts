@@ -1,6 +1,12 @@
 import type { getOctokit } from "@actions/github";
 import type { Writer } from "./actions.js";
 
+export interface PullRequestCommit {
+  sha: string;
+  message: string;
+  isMerge: boolean;
+}
+
 export interface IssueState {
   state: "open" | "closed";
   isPullRequest: boolean;
@@ -14,6 +20,7 @@ export interface Reader {
   issue(issue: number): Promise<IssueState>;
   /** Numbers of open issues (not PRs) in this repo assigned to `login`. */
   openIssuesAssignedTo(login: string): Promise<number[]>;
+  pullRequestCommits(pr: number): Promise<PullRequestCommit[]>;
   /** Issues in this repo that the PR will close (`Closes #12`, or linked in the sidebar). */
   linkedIssues(pr: number): Promise<number[]>;
   /** Id of RepoHerd's own earlier comment containing `marker`, or null. */
@@ -65,6 +72,15 @@ export class OctokitGitHub implements Reader, Writer {
       per_page: 100,
     });
     return items.filter((i) => !i.pull_request).map((i) => i.number);
+  }
+
+  async pullRequestCommits(pr: number): Promise<PullRequestCommit[]> {
+    const commits = await this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100,
+    });
+    return commits.map((c) => ({ sha: c.sha, message: c.commit.message, isMerge: c.parents.length > 1 }));
   }
 
   async linkedIssues(pr: number): Promise<number[]> {

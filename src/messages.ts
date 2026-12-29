@@ -29,6 +29,9 @@ export const messages = {
     `This comment updates itself when you push or edit the description.`,
   checksStatusPassed: "All RepoHerd checks passed",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
+  allSignedOff: () => "All non-merge commits are signed off.",
+  missingSignOff: (ids: string[]) =>
+    `Missing sign-off on ${ids.join(", ")}. Use \`git rebase --signoff\` to add a \`Signed-off-by: Name <email>\` line to each commit.`,
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",

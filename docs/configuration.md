@@ -16,6 +16,8 @@ checks:
   skip_maintainers: true # don't check pull requests by maintainers (default true)
   linked_issue:
     enabled: true # default true
+  signed_off:
+    enabled: true # default false
 
 pr_size:
   enabled: true # default false
@@ -34,9 +36,10 @@ If RepoHerd says no, it replies with the reason. A command only counts when it i
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check          | What it checks                                                | Options   | Default |
-| -------------- | ------------------------------------------------------------- | --------- | ------- |
-| `linked_issue` | The pull request closes at least one issue in the repository. | `enabled` | on      |
+| Check          | What it checks                                                                                  | Options   | Default |
+| -------------- | ----------------------------------------------------------------------------------------------- | --------- | ------- |
+| `linked_issue` | The pull request closes at least one issue in the repository.                                   | `enabled` | on      |
+| `signed_off`   | Every non-merge commit has a `Signed-off-by: Name <email>` line. Use `git commit -s` to add it. | `enabled` | off     |
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 
