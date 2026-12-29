@@ -29,6 +29,9 @@ export const messages = {
     `This comment updates itself when you push or edit the description.`,
   checksStatusPassed: "All RepoHerd checks passed",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
+  openPrCount: (count: number, max: number) => `Open pull requests: ${count} of ${max} allowed.`,
+  tooManyOpenPrs: (numbers: number[], max: number) =>
+    `Your open pull requests (${list(numbers)}) exceed the limit of ${max}. Please finish one first.`,
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",

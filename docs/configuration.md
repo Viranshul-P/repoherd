@@ -16,6 +16,9 @@ checks:
   skip_maintainers: true # don't check pull requests by maintainers (default true)
   linked_issue:
     enabled: true # default true
+  max_open_prs:
+    enabled: true # default false
+    max: 3 # 1 to 50, default 3
 
 pr_size:
   enabled: true # default false
@@ -34,9 +37,10 @@ If RepoHerd says no, it replies with the reason. A command only counts when it i
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check          | What it checks                                                | Options   | Default |
-| -------------- | ------------------------------------------------------------- | --------- | ------- |
-| `linked_issue` | The pull request closes at least one issue in the repository. | `enabled` | on      |
+| Check          | What it checks                                                            | Options                    | Default |
+| -------------- | ------------------------------------------------------------------------- | -------------------------- | ------- |
+| `linked_issue` | The pull request closes at least one issue in the repository.             | `enabled`                  | on      |
+| `max_open_prs` | The author has at most `max` open pull requests here, including this one. | `enabled`, `max` (1 to 50) | off, 3  |
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 

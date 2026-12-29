@@ -6,7 +6,12 @@ describe("parseConfig", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
       claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
-      checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
+      checks: {
+        enabled: true,
+        skip_maintainers: true,
+        linked_issue: { enabled: true },
+        max_open_prs: { enabled: false, max: 3 },
+      },
       pr_size: { enabled: false },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
@@ -16,6 +21,10 @@ describe("parseConfig", () => {
     const c = parseConfig("mode: active\nclaims:\n  max_per_user: 3");
     expect(c.mode).toBe("active");
     expect(c.claims).toEqual({ enabled: true, max_per_user: 3, blocked_labels: [] });
+  });
+
+  it.each([0, 51, 1.5])("rejects invalid open PR limit %s", (max) => {
+    expect(() => parseConfig(`checks:\n  max_open_prs:\n    max: ${max}`)).toThrow(/max_open_prs/);
   });
 
   it("rejects typos and bad values with a readable message", () => {
