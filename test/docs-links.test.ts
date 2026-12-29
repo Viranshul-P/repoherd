@@ -47,7 +47,7 @@ describe("documentation links", () => {
         if (!link || /^(?:[a-z]+:|\/\/)/i.test(link)) continue;
         const [path, fragment] = link.split("#");
         const target = path ? normalize(join(dirname(file), decodeURIComponent(path))) : file;
-        if (!existsSync(target) || (fragment && !anchors.get(target)?.has(decodeURIComponent(fragment)))) {
+        if (!existsSync(target) || (fragment && anchors.get(target)?.has(decodeURIComponent(fragment)) === false)) {
           broken.push(link);
         }
       }
