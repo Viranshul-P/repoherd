@@ -89,10 +89,12 @@ All options are in [docs/configuration.md](docs/configuration.md).
 
 ## Review a pull request in its own folder
 
-Run this inside your clone, with the number of the pull request:
+Run this inside your clone with a pull request number, `#number`, or a GitHub pull request URL for the same repository:
 
 ```bash
 npx github:Viranshul-P/repoherd review 123
+npx github:Viranshul-P/repoherd review "#123"
+npx github:Viranshul-P/repoherd review https://github.com/OWNER/REPO/pull/123/files
 ```
 
 It opens the pull request in a separate folder (a git worktree) next to your repository. Your own branch and unsaved work stay untouched, and nothing from the pull request is run.

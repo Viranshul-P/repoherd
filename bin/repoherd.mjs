@@ -10,9 +10,9 @@ const USAGE = `Usage:
       Adds RepoHerd to the repository you are in: a workflow file and a config file.
       Existing files are never changed.
 
-  repoherd review <pull request number> [remote]
+  repoherd review <number | #number | GitHub pull request URL> [remote]
       Opens a pull request in its own folder (a git worktree), next to your repository.
-      Your current branch and unsaved work stay untouched. The default remote is "origin".`;
+      Your current branch and unsaved work stay untouched. The URL must match the selected remote. The default remote is "origin".`;
 
 // The README shows the same workflow; a test keeps the two equal.
 const WORKFLOW = `name: repoherd
@@ -76,7 +76,63 @@ Next steps:
   4. Happy with it? Set "mode: active" in .github/repoherd.yml.`);
 }
 
-function review(pr, remote) {
+function githubRepository(value) {
+  const ssh = value.match(/^(?:git@github\.com:|ssh:\/\/(?:git@)?github\.com\/)([^/]+)\/([^/]+?)(?:\.git)?\/?$/i);
+  if (ssh) return `${ssh[1]}/${ssh[2]}`.toLowerCase();
+
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`remote URL is not a GitHub repository: ${value}`);
+  }
+  if (
+    url.hostname.toLowerCase() !== "github.com" ||
+    !["https:", "http:"].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.port
+  ) {
+    throw new Error(`remote URL is not a GitHub repository: ${value}`);
+  }
+  const match = url.pathname.match(/^\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
+  if (!match) throw new Error(`remote URL is not a GitHub repository: ${value}`);
+  return `${match[1]}/${match[2]}`.toLowerCase();
+}
+
+function pullRequestNumber(value, remoteUrl) {
+  if (/^[1-9]\d*$/.test(value) || /^#[1-9]\d*$/.test(value)) {
+    return value.replace(/^#/, "");
+  }
+
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("expected a pull request number, #number, or GitHub pull request URL");
+  }
+  const match = url.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/([1-9]\d*)(?:\/.*)?$/);
+  if (
+    url.protocol !== "https:" ||
+    url.hostname.toLowerCase() !== "github.com" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    !match
+  ) {
+    throw new Error("expected a pull request number, #number, or GitHub pull request URL");
+  }
+  const requestedRepository = `${match[1]}/${match[2]}`.toLowerCase();
+  const currentRepository = githubRepository(remoteUrl);
+  if (requestedRepository !== currentRepository) {
+    throw new Error(`pull request belongs to ${match[1]}/${match[2]}, but remote points to ${currentRepository}`);
+  }
+  return match[3];
+}
+
+function review(input, remote) {
+  const remoteUrl = git("config", "--get", `remote.${remote}.url`);
+  const pr = pullRequestNumber(input, remoteUrl);
   const folder = `${git("rev-parse", "--show-toplevel")}-pr-${pr}`;
   if (existsSync(folder)) {
     throw new Error(`${folder} already exists. Remove it first: git worktree remove "${folder}"`);
@@ -92,7 +148,12 @@ When you're done: git worktree remove "${folder}"`);
 
 const [command, ...args] = process.argv.slice(2);
 const isInit = command === "init" && args.length === 0;
-const isReview = command === "review" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length <= 2;
+const reviewInput = args[0] ?? "";
+const isReviewInput =
+  /^[1-9]\d*$/.test(reviewInput) ||
+  /^#[1-9]\d*$/.test(reviewInput) ||
+  /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/[1-9]\d*(?:\/.*)?(?:\?.*)?(?:#.*)?$/i.test(reviewInput);
+const isReview = command === "review" && isReviewInput && args.length <= 2;
 if (!isInit && !isReview) {
   console.error(USAGE);
   process.exit(1);
