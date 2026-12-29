@@ -28,6 +28,8 @@ export const messages = {
     `@${user}, thanks for the pull request! Please fix the items marked ❌ below. ` +
     `This comment updates itself when you push or edit the description.`,
   checksStatusPassed: "All RepoHerd checks passed",
+  checksStatusSkippedBot: "Not checked: opened by a bot",
+  checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>

@@ -39,7 +39,7 @@ Add `repoherd/checks` as a required status check. You can use a ruleset or a bra
 4. Search for `repoherd/checks` and add it.
 5. Save the rule.
 
-If the check does not appear in the search yet, run RepoHerd once on a pull request first. When you require the check, also set `checks.skip_maintainers: false` in `.github/repoherd.yml`. Otherwise pull requests from maintainers never get the status and cannot be merged. Draft and bot pull requests do not get the check either. See [Make the checks required](setup.md#make-the-checks-required).
+If the check does not appear in the search yet, run RepoHerd once on a pull request first. Pull requests that RepoHerd skips, from bots and (by default) from maintainers, get a passing status, so they can still be merged. To check maintainers too, set `checks.skip_maintainers: false` in `.github/repoherd.yml`. Drafts get no status until they are marked as ready for review. See [Make the checks required](setup.md#make-the-checks-required).
 
 ## How do I turn one feature off?
 
