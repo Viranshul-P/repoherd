@@ -3,8 +3,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     coverage: {
-      provider: "v8",
-      exclude: ["dist/**", "test/**"],
+      include: ["src/**"],
+      reporter: ["text", ["text", { file: "summary.txt" }]],
     },
   },
 });
