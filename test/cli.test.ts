@@ -68,6 +68,43 @@ describe("repoherd review", () => {
     expect(result.stdout).toContain("Pull request #7 is ready");
   });
 
+  it("accepts GitHub remotes with a username", () => {
+    git(local, "config", "--replace-all", "remote.origin.url", "https://name@github.com/owner/repo.git");
+    git(
+      local,
+      "config",
+      "--replace-all",
+      "url.file://" + remote + ".insteadOf",
+      "https://name@github.com/owner/repo.git",
+    );
+    const result = run("review", "https://github.com/owner/repo/pull/7");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Pull request #7 is ready");
+  });
+
+  it("never includes remote credentials in a repository mismatch error", () => {
+    git(local, "config", "--replace-all", "remote.origin.url", "https://name:secret-token@github.com/owner/repo.git");
+    git(
+      local,
+      "config",
+      "--replace-all",
+      "url.file://" + remote + ".insteadOf",
+      "https://name:secret-token@github.com/owner/repo.git",
+    );
+    const result = run("review", "https://github.com/another/repo/pull/7");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('remote "origin" is owner/repo');
+    expect(result.stderr).not.toContain("secret-token");
+    expect(result.stderr).not.toContain("name:secret-token");
+  });
+
+  it("keeps numeric pull requests compatible with a relative path remote", () => {
+    git(local, "config", "--replace-all", "remote.origin.url", "../remote");
+    const result = run("review", "7");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Pull request #7 is ready");
+  });
+
   it("matches GitHub pull request URLs against an SSH remote", () => {
     git(local, "remote", "set-url", "origin", "git@github.com:owner/repo.git");
     git(local, "config", `url.file://${remote}.insteadOf`, "git@github.com:owner/repo.git");

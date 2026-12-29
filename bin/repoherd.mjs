@@ -78,31 +78,24 @@ Next steps:
 
 function githubRepository(value) {
   const ssh = value.match(/^(?:git@github\.com:|ssh:\/\/(?:git@)?github\.com\/)([^/]+)\/([^/]+?)(?:\.git)?\/?$/i);
-  if (ssh) return `${ssh[1]}/${ssh[2]}`.toLowerCase();
+  if (ssh) return (ssh[1] + "/" + ssh[2]).toLowerCase();
 
   let url;
   try {
     url = new URL(value);
   } catch {
-    throw new Error(`remote URL is not a GitHub repository: ${value}`);
+    return null;
   }
-  if (
-    url.hostname.toLowerCase() !== "github.com" ||
-    !["https:", "http:"].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.port
-  ) {
-    throw new Error(`remote URL is not a GitHub repository: ${value}`);
+  if (url.hostname.toLowerCase() !== "github.com" || !["https:", "http:", "ssh:"].includes(url.protocol) || url.port) {
+    return null;
   }
   const match = url.pathname.match(/^\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
-  if (!match) throw new Error(`remote URL is not a GitHub repository: ${value}`);
-  return `${match[1]}/${match[2]}`.toLowerCase();
+  return match ? (match[1] + "/" + match[2]).toLowerCase() : null;
 }
 
-function pullRequestNumber(value, remoteUrl) {
+function parsePullRequest(value) {
   if (/^[1-9]\d*$/.test(value) || /^#[1-9]\d*$/.test(value)) {
-    return value.replace(/^#/, "");
+    return { number: value.replace(/^#/, "") };
   }
 
   let url;
@@ -122,17 +115,30 @@ function pullRequestNumber(value, remoteUrl) {
   ) {
     throw new Error("expected a pull request number, #number, or GitHub pull request URL");
   }
-  const requestedRepository = `${match[1]}/${match[2]}`.toLowerCase();
-  const currentRepository = githubRepository(remoteUrl);
-  if (requestedRepository !== currentRepository) {
-    throw new Error(`pull request belongs to ${match[1]}/${match[2]}, but remote points to ${currentRepository}`);
-  }
-  return match[3];
+  return {
+    number: match[3],
+    repository: (match[1] + "/" + match[2]).toLowerCase(),
+    repositoryLabel: match[1] + "/" + match[2],
+  };
 }
 
 function review(input, remote) {
-  const remoteUrl = git("config", "--get", `remote.${remote}.url`);
-  const pr = pullRequestNumber(input, remoteUrl);
+  const { number: pr, repository, repositoryLabel } = parsePullRequest(input);
+  if (repository) {
+    // Never include the remote URL in an error: HTTPS remotes may contain credentials.
+    const address = git("config", "--get", "remote." + remote + ".url");
+    const actual = githubRepository(address);
+    if (actual !== repository) {
+      throw new Error(
+        "pull request belongs to " +
+          repositoryLabel +
+          ', but remote "' +
+          remote +
+          '" is ' +
+          (actual ?? "not on GitHub"),
+      );
+    }
+  }
   const folder = `${git("rev-parse", "--show-toplevel")}-pr-${pr}`;
   if (existsSync(folder)) {
     throw new Error(`${folder} already exists. Remove it first: git worktree remove "${folder}"`);
