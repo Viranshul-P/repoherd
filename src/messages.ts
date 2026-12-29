@@ -8,8 +8,9 @@ export const messages = {
   released: (user: string) =>
     `@${user}, you've been unassigned. Thanks for letting us know! Someone else can now comment \`/take\`.`,
   alreadyYours: (user: string) => `@${user}, this issue is already assigned to you.`,
-  takenBy: (user: string, assignees: string[]) =>
-    `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. Please pick another open issue.`,
+  takenBy: (user: string, assignees: string[], owner: string, repo: string) =>
+    `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. ` +
+    `[Pick another open issue](https://github.com/${owner}/${repo}/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee).`,
   closed: (user: string) => `@${user}, this issue is closed, so it can't be taken.`,
   isPullRequest: (user: string) => `@${user}, \`/take\` works on issues, not pull requests.`,
   blocked: (user: string, labels: string[]) =>

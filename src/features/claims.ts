@@ -32,7 +32,7 @@ export async function runClaims(event: Event, config: Config, reader: Reader): P
   // /take
   if (issue.state === "closed") return reply(m.closed(user));
   if (mine) return reply(m.alreadyYours(user));
-  if (issue.assignees.length > 0) return reply(m.takenBy(user, issue.assignees));
+  if (issue.assignees.length > 0) return reply(m.takenBy(user, issue.assignees, event.owner, event.repo));
 
   const blocked = issue.labels.filter((l) => config.claims.blocked_labels.some((b) => same(b, l)));
   if (blocked.length > 0) return reply(m.blocked(user, blocked));

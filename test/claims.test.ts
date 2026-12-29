@@ -52,6 +52,9 @@ describe("claims", () => {
     const actions = await runClaims(event("/take"), config, reader({ assignees: ["bob"] }));
     expect(types(actions)).toEqual(["comment"]);
     expect(firstComment(actions)).toContain("@bob");
+    expect(firstComment(actions)).toContain(
+      "[Pick another open issue](https://github.com/o/r/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee)",
+    );
   });
 
   it("says so when the user already holds it", async () => {
