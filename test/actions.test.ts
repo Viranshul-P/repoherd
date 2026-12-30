@@ -11,6 +11,7 @@ function recorder(assignWorks = true) {
     removeLabel: async (i, l) => void calls.push(`unlabel ${i} ${l}`),
     assign: async (i, l) => (calls.push(`assign ${i} ${l}`), assignWorks ? [l] : []),
     unassign: async (i, l) => void calls.push(`unassign ${i} ${l}`),
+    requestReviewers: async (pr, rs) => void calls.push(`requestReviewers ${pr} ${rs.join(",")}`),
   };
   const reports: string[][] = [];
   return { calls, writer, reports, report: async (lines: string[]) => void reports.push(lines) };

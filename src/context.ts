@@ -16,6 +16,9 @@ export type Event =
       owner: string;
       repo: string;
       defaultBranch: string;
+      action: string;
+      requestedReviewers: string[];
+      requestedTeams: string[];
       pr: PullRequest;
       isDraft: boolean;
       authorIsBot: boolean;
@@ -60,6 +63,9 @@ export function toEvent(ctx: RawContext): Event {
     return {
       ...base,
       kind: "pull_request",
+      action: p.action,
+      requestedReviewers: (pr.requested_reviewers ?? []).map((r: any) => String(r.login ?? "")),
+      requestedTeams: (pr.requested_teams ?? []).map((t: any) => String(t.slug ?? t.name ?? "")),
       isDraft: Boolean(pr.draft),
       authorIsBot: pr.user?.type === "Bot",
       pr: {

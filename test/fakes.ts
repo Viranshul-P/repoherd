@@ -28,12 +28,24 @@ export function fakePr(overrides: Partial<PullRequest> = {}): PullRequest {
   };
 }
 
-export function prEvent(pr: Partial<PullRequest> = {}, opts: { isDraft?: boolean; authorIsBot?: boolean } = {}): Event {
+export function prEvent(
+  pr: Partial<PullRequest> = {},
+  opts: {
+    isDraft?: boolean;
+    authorIsBot?: boolean;
+    action?: string;
+    requestedReviewers?: string[];
+    requestedTeams?: string[];
+  } = {},
+): Event {
   return {
     kind: "pull_request",
     owner: "o",
     repo: "r",
     defaultBranch: "main",
+    action: opts.action ?? "opened",
+    requestedReviewers: opts.requestedReviewers ?? [],
+    requestedTeams: opts.requestedTeams ?? [],
     pr: fakePr(pr),
     isDraft: opts.isDraft ?? false,
     authorIsBot: opts.authorIsBot ?? false,

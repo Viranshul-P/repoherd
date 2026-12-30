@@ -8,6 +8,7 @@ describe("parseConfig", () => {
       claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
       checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
       pr_size: { enabled: false },
+      reviewers: [],
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
   });

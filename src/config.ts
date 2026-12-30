@@ -27,6 +27,7 @@ const ConfigSchema = z.strictObject({
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
+  reviewers: z.array(z.string()).default([]),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

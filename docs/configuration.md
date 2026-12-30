@@ -19,6 +19,10 @@ checks:
 
 pr_size:
   enabled: true # default false
+
+reviewers: # turn-taking PR reviewer rotation (default empty / off)
+  - alice
+  - bob
 ```
 
 ## Issue claims: `claims`
@@ -43,3 +47,9 @@ More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/is
 ## Size labels: `pr_size`
 
 Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more). Lock files and generated files count too.
+
+## Reviewers: `reviewers`
+
+Requests one reviewer per pull request in turn (`reviewers[prNumber % reviewers.length]`), skipping the pull request author (case-insensitive). It defaults to `[]` (disabled).
+
+RepoHerd does nothing if the pull request is a draft, opened by a bot, is not `opened` or `ready_for_review`, already has a requested reviewer or requested team, or if the author is the only entry in `reviewers`. This feature runs last so a username without repository access cannot block checks or labels.

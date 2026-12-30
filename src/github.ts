@@ -137,4 +137,8 @@ export class OctokitGitHub implements Reader, Writer {
   async unassign(issue: number, login: string): Promise<void> {
     await this.octokit.rest.issues.removeAssignees({ ...this.r, issue_number: issue, assignees: [login] });
   }
+
+  async requestReviewers(pr: number, reviewers: string[]): Promise<void> {
+    await this.octokit.rest.pulls.requestReviewers({ ...this.r, pull_number: pr, reviewers });
+  }
 }
