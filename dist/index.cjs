@@ -51744,9 +51744,7 @@ var messages = {
   checksStatusPassed: "All RepoHerd checks passed",
   checksStatusFailed: (failed) => `Failing: ${failed.join(", ")}`,
   linkedIssueFound: (issues) => `Closes ${list(issues)}.`,
-  linkedIssueMissing: () => "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
-  sourceBranchOk: () => "Source branch looks good.",
-  sourceBranchBlocked: (branch) => `Please don't open pull requests from your fork's \`${branch}\` branch. Move your changes to a new branch (\`git checkout -b my-change\`), push it, and open a new pull request.`
+  linkedIssueMissing: () => "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description."
 };
 
 // src/checks/types.ts
@@ -51765,24 +51763,8 @@ var linkedIssue = defineCheck({
   }
 });
 
-// src/checks/source-branch.ts
-var sourceBranch = defineCheck({
-  id: "source_branch",
-  title: "Source branch",
-  config: external_exports.strictObject({
-    enabled: external_exports.boolean().default(false),
-    blocked: external_exports.array(external_exports.string()).default(["main", "master"])
-  }),
-  async run(pr, config2) {
-    if (pr.fromFork && config2.blocked.includes(pr.headBranch)) {
-      return { passed: false, message: messages.sourceBranchBlocked(pr.headBranch) };
-    }
-    return { passed: true, message: messages.sourceBranchOk() };
-  }
-});
-
 // src/checks/index.ts
-var CHECKS = [linkedIssue, sourceBranch];
+var CHECKS = [linkedIssue];
 
 // src/config.ts
 var ClaimsSchema = external_exports.strictObject({
@@ -51854,8 +51836,6 @@ function toEvent(ctx) {
         author: String(pr.user?.login ?? ""),
         authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
         headSha: String(pr.head?.sha ?? ""),
-        headBranch: String(pr.head?.ref ?? ""),
-        fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
         changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0)
       }
     };

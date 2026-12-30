@@ -105,4 +105,23 @@ describe("toEvent", () => {
     expect(pr("CONTRIBUTOR")).toMatchObject({ pr: { authorIsMaintainer: false } });
     expect(pr("OWNER", "closed")).toMatchObject({ kind: "unsupported" });
   });
+
+  it("sets fromFork to false for a pull request from the same repository", () => {
+    const e = toEvent({
+      eventName: "pull_request_target",
+      repo,
+      payload: payload({
+        action: "opened",
+        pull_request: {
+          number: 9,
+          head: { ref: "release", sha: "abc", repo: { full_name: "o/r" } },
+          base: { repo: { full_name: "o/r" } },
+        },
+      }),
+    });
+    expect(e).toMatchObject({
+      kind: "pull_request",
+      pr: { headBranch: "release", fromFork: false },
+    });
+  });
 });
