@@ -41,6 +41,8 @@ RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If som
 | `linked_issue` | The pull request closes at least one issue in the repository.                                   | `enabled` | on      |
 | `signed_off`   | Every non-merge commit has a `Signed-off-by: Name <email>` line. Use `git commit -s` to add it. | `enabled` | off     |
 
+GitHub only lists the first 250 commits of a pull request, so `signed_off` skips commits beyond that limit.
+
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 
 ## Size labels: `pr_size`
