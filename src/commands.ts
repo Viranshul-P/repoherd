@@ -13,17 +13,19 @@ export function parseCommands(body: string): Command[] {
   for (const line of body.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (fenceChar) {
-      const closeMatch = /^(```+|~~~+)\s*$/.exec(trimmed);
-      if (closeMatch && closeMatch[1][0] === fenceChar && closeMatch[1].length >= fenceLen) {
+      const marker = /^(```+|~~~+)\s*$/.exec(trimmed)?.[1];
+      if (marker && marker.startsWith(fenceChar) && marker.length >= fenceLen) {
         fenceChar = "";
         fenceLen = 0;
       }
       continue;
     }
     const openMatch = /^(`{3,}|~{3,})(.*)$/.exec(trimmed);
-    if (openMatch && (openMatch[1][0] !== "`" || !openMatch[2].includes("`"))) {
-      fenceChar = openMatch[1][0];
-      fenceLen = openMatch[1].length;
+    const openMarker = openMatch?.[1];
+    const openInfo = openMatch?.[2] ?? "";
+    if (openMarker && (!openMarker.startsWith("`") || !openInfo.includes("`"))) {
+      fenceChar = openMarker.slice(0, 1);
+      fenceLen = openMarker.length;
       continue;
     }
     if (/^( {4}|\t)/.test(line) || trimmed.startsWith(">")) continue;
