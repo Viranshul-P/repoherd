@@ -1,0 +1,14 @@
+{
+  "name": "repoherd-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pages": "node build-pages.mjs",
+    "dev": "npm run pages && vitepress dev .",
+    "build": "npm run pages && vitepress build .",
+    "preview": "vitepress preview ."
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}

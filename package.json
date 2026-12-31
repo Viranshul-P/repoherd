@@ -31,6 +31,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/index.cjs --legal-comments=none",
+    "docs": "npm --prefix website ci && npm --prefix website run build",
     "all": "npm run typecheck && npm run format:check && npm test && npm run build"
   },
   "devDependencies": {
