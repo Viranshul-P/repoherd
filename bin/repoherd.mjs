@@ -20,7 +20,7 @@ on:
   issue_comment:
     types: [created]
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
 
 permissions:
   contents: read

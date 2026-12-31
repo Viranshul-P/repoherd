@@ -21,12 +21,17 @@ const PrSizeSchema = z.strictObject({
   enabled: z.boolean().default(false),
 });
 
+const ThankFirstMergeSchema = z.strictObject({
+  enabled: z.boolean().default(false),
+});
+
 const ConfigSchema = z.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: z.enum(["off", "shadow", "active"]).default("shadow"),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
+  thank_first_merge: ThankFirstMergeSchema.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

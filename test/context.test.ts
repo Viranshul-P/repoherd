@@ -90,7 +90,7 @@ describe("toEvent", () => {
     });
   });
 
-  it("treats owners, members and collaborators as maintainers, and ignores closed PRs", () => {
+  it("treats owners, members and collaborators as maintainers, and keeps closed PRs apart", () => {
     const pr = (association: string, action = "opened") =>
       toEvent({
         eventName: "pull_request_target",
@@ -101,6 +101,6 @@ describe("toEvent", () => {
       expect(pr(role)).toMatchObject({ pr: { authorIsMaintainer: true } });
     }
     expect(pr("CONTRIBUTOR")).toMatchObject({ pr: { authorIsMaintainer: false } });
-    expect(pr("OWNER", "closed")).toMatchObject({ kind: "unsupported" });
+    expect(pr("OWNER", "closed")).toMatchObject({ kind: "pull_request_closed" });
   });
 });

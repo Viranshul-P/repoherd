@@ -20,6 +20,9 @@ export const messages = {
   notAssigned: (user: string) => `@${user}, this issue isn't assigned to you, so there's nothing to release.`,
   bothCommands: (user: string) => `@${user}, that comment has both \`/take\` and \`/release\`. Please post just one.`,
 
+  thanksFirstMerge: (user: string) =>
+    `@${user}, your first pull request here is merged. Thank you, and welcome! We hope to see you again.`,
+
   // Pull request checks
   checksHeading: "### RepoHerd checks",
   checksAllPassed: (user: string) =>

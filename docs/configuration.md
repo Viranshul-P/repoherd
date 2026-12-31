@@ -40,6 +40,17 @@ RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If som
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 
+## Thank first-time contributors: `thank_first_merge`
+
+Posts one short thank-you when someone's first pull request in the repository is merged. Pull requests closed without merging, and bots, get nothing. Off by default.
+
+```yaml
+thank_first_merge:
+  enabled: true
+```
+
+Your workflow must include `closed` in the `pull_request_target` types.
+
 ## Size labels: `pr_size`
 
 Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more). Lock files and generated files count too.

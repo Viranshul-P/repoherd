@@ -16,6 +16,8 @@ export interface Reader {
   openIssuesAssignedTo(login: string): Promise<number[]>;
   /** Issues in this repo that the PR will close (`Closes #12`, or linked in the sidebar). */
   linkedIssues(pr: number): Promise<number[]>;
+  /** Numbers of merged pull requests in this repo opened by `login`. */
+  mergedPullRequestsBy(login: string): Promise<number[]>;
   /** Id of RepoHerd's own earlier comment containing `marker`, or null. */
   findBotComment(issue: number, marker: string): Promise<number | null>;
 }
@@ -65,6 +67,15 @@ export class OctokitGitHub implements Reader, Writer {
       per_page: 100,
     });
     return items.filter((i) => !i.pull_request).map((i) => i.number);
+  }
+
+  async mergedPullRequestsBy(login: string): Promise<number[]> {
+    // Two results are enough to know whether there was an earlier one.
+    const { data } = await this.octokit.rest.search.issuesAndPullRequests({
+      q: `repo:${this.owner}/${this.repo} is:pr is:merged author:${login}`,
+      per_page: 2,
+    });
+    return data.items.map((i) => i.number);
   }
 
   async linkedIssues(pr: number): Promise<number[]> {
