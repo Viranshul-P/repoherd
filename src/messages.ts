@@ -20,6 +20,10 @@ export const messages = {
   notAssigned: (user: string) => `@${user}, this issue isn't assigned to you, so there's nothing to release.`,
   bothCommands: (user: string) => `@${user}, that comment has both \`/take\` and \`/release\`. Please post just one.`,
 
+  needsInfo: () =>
+    "Thanks for opening this issue! There isn't much to go on yet. Could you edit the description to say " +
+    "what happened, what you expected, and how to reproduce it? The `needs-info` label comes off once you do.",
+
   // Pull request checks
   checksHeading: "### RepoHerd checks",
   checksAllPassed: (user: string) =>

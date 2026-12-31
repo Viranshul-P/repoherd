@@ -20,6 +20,17 @@ export type Event =
       isDraft: boolean;
       authorIsBot: boolean;
     }
+  | {
+      kind: "issue";
+      owner: string;
+      repo: string;
+      defaultBranch: string;
+      action: "opened" | "edited";
+      number: number;
+      body: string;
+      authorIsBot: boolean;
+      authorIsMaintainer: boolean;
+    }
   | { kind: "unsupported"; owner: string; repo: string; defaultBranch: string; name: string };
 
 const PR_ACTIONS = ["opened", "edited", "synchronize", "reopened", "ready_for_review"];
@@ -71,6 +82,18 @@ export function toEvent(ctx: RawContext): Event {
         headSha: String(pr.head?.sha ?? ""),
         changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
       },
+    };
+  }
+  if (ctx.eventName === "issues" && (p.action === "opened" || p.action === "edited") && p.issue) {
+    const issue = p.issue;
+    return {
+      ...base,
+      kind: "issue",
+      action: p.action,
+      number: issue.number,
+      body: String(issue.body ?? ""),
+      authorIsBot: issue.user?.type === "Bot",
+      authorIsMaintainer: MAINTAINER_ROLES.includes(issue.author_association),
     };
   }
   return { ...base, kind: "unsupported", name: `${ctx.eventName}${p.action ? `.${p.action}` : ""}` };

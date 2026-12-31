@@ -21,12 +21,18 @@ const PrSizeSchema = z.strictObject({
   enabled: z.boolean().default(false),
 });
 
+const NeedsInfoSchema = z.strictObject({
+  enabled: z.boolean().default(false),
+  min_length: z.int().positive().default(30),
+});
+
 const ConfigSchema = z.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: z.enum(["off", "shadow", "active"]).default("shadow"),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
+  needs_info: NeedsInfoSchema.prefault({}),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
