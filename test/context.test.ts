@@ -26,7 +26,7 @@ describe("toEvent", () => {
       defaultBranch: "trunk",
       issueNumber: 5,
       isPullRequest: false,
-      comment: { body: "/take", author: "alice", authorIsBot: false },
+      comment: { body: "/take", author: "alice", authorIsBot: false, authorIsMaintainer: false },
     });
   });
 
@@ -41,6 +41,25 @@ describe("toEvent", () => {
       }),
     });
     expect(e.kind === "issue_comment" && e.isPullRequest && e.comment.authorIsBot).toBe(true);
+  });
+
+  it("knows whether a comment comes from a maintainer", () => {
+    const comment = (association?: string) =>
+      toEvent({
+        eventName: "issue_comment",
+        repo,
+        payload: payload({
+          action: "created",
+          issue: { number: 5 },
+          comment: { body: "x", author_association: association, user: { login: "alice" } },
+        }),
+      });
+    for (const role of ["OWNER", "MEMBER", "COLLABORATOR"]) {
+      expect(comment(role)).toMatchObject({ comment: { authorIsMaintainer: true } });
+    }
+    for (const role of ["CONTRIBUTOR", "NONE", undefined]) {
+      expect(comment(role)).toMatchObject({ comment: { authorIsMaintainer: false } });
+    }
   });
 
   it("ignores edited comments and other events", () => {

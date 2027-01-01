@@ -2,7 +2,7 @@
 mode: active
 
 claims:
-  max_per_user: 2
+  max_per_user: 3
   blocked_labels: [maintainers-only, discussion]
 
 checks:
