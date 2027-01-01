@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RepoHerd on your own machine. Plain JavaScript with no dependencies, so npx can run it directly.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const USAGE = `Usage:
@@ -12,7 +12,17 @@ const USAGE = `Usage:
 
   repoherd review <number | #number | GitHub pull request URL> [remote]
       Opens a pull request in its own folder (a git worktree), next to your repository.
-      Your current branch and unsaved work stay untouched. The URL must match the selected remote. The default remote is "origin".`;
+      Your current branch and unsaved work stay untouched. The URL must match the selected remote. The default remote is "origin".
+
+  repoherd clean <pull request number>
+      Removes the folder created by "repoherd review" using git worktree remove.
+      Refuses if there are unsaved changes.
+
+  repoherd --help | -h | help
+      Shows this help message.
+
+  repoherd --version
+      Prints the RepoHerd version.`;
 
 // The README shows the same workflow; a test keeps the two equal.
 const WORKFLOW = `name: repoherd
@@ -152,7 +162,18 @@ None of its code has been run. Read the changes before you install or test anyth
 When you're done: git worktree remove "${folder}"`);
 }
 
+function clean(pr) {
+  const folder = `${git("rev-parse", "--show-toplevel")}-pr-${pr}`;
+  if (!existsSync(folder)) {
+    throw new Error(`No folder to remove at ${folder}`);
+  }
+  git("worktree", "remove", folder);
+  console.log(`Removed ${folder}`);
+}
+
 const [command, ...args] = process.argv.slice(2);
+const isHelp = (command === "--help" || command === "-h" || command === "help") && args.length === 0;
+const isVersion = command === "--version" && args.length === 0;
 const isInit = command === "init" && args.length === 0;
 const reviewInput = args[0] ?? "";
 const isReviewInput =
@@ -160,13 +181,24 @@ const isReviewInput =
   /^#[1-9]\d*$/.test(reviewInput) ||
   /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/[1-9]\d*(?:\/.*)?(?:\?.*)?(?:#.*)?$/i.test(reviewInput);
 const isReview = command === "review" && isReviewInput && args.length <= 2;
-if (!isInit && !isReview) {
+const isClean = command === "clean" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length === 1;
+if (isHelp) {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (isVersion) {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  console.log(pkg.version);
+  process.exit(0);
+}
+if (!isInit && !isReview && !isClean) {
   console.error(USAGE);
   process.exit(1);
 }
 try {
   if (isInit) init();
-  else review(args[0], args[1] ?? "origin");
+  else if (isReview) review(args[0], args[1] ?? "origin");
+  else clean(args[0]);
 } catch (e) {
   console.error(`repoherd: ${e.stderr?.trim() || e.message}`);
   process.exit(1);

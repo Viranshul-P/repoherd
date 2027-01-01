@@ -137,18 +137,42 @@ describe("repoherd review", () => {
   it("shows the usage for anything it doesn't understand", () => {
     for (const args of [
       [],
+      ["unknown"],
       ["review"],
       ["review", "0"],
       ["review", "--force"],
+      ["clean"],
+      ["clean", "0"],
+      ["clean", "7", "x"],
       ["init", "x"],
       ["review", "7", "origin", "x"],
       ["review", "12abc"],
       ["review", "https://github.com/owner/repo/issues/7"],
+      ["--help", "extra"],
+      ["--version", "extra"],
     ]) {
       const result = run(...args);
       expect(result.status).toBe(1);
+      expect(result.stdout).toBe("");
       expect(result.stderr).toContain("Usage:");
     }
+  });
+});
+
+describe("repoherd help and version", () => {
+  it.each(["--help", "-h", "help"])("prints usage to stdout and exits 0 for %s", (flag) => {
+    const result = run(flag);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("Usage:");
+  });
+
+  it("prints the package.json version to stdout and exits 0 for --version", () => {
+    const { version } = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
+    const result = run("--version");
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.trim()).toBe(version);
   });
 });
 
@@ -188,5 +212,37 @@ describe("repoherd init", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("not a git repository");
     expect(existsSync(join(dir, ".github"))).toBe(false);
+  });
+});
+
+describe("repoherd clean", () => {
+  it("removes the pull request folder", () => {
+    const folder = `${local}-pr-7`;
+    if (!existsSync(folder)) {
+      expect(run("review", "7").status).toBe(0);
+    }
+    const result = run("clean", "7");
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toMatch(/^Removed .*local-pr-7$/m);
+    expect(existsSync(folder)).toBe(false);
+  });
+
+  it("explains when there is nothing to remove", () => {
+    const result = run("clean", "999");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("No folder to remove");
+    expect(existsSync(`${local}-pr-999`)).toBe(false);
+  });
+
+  it("refuses to remove when there are unsaved changes", () => {
+    expect(run("review", "7").status).toBe(0);
+    const folder = `${local}-pr-7`;
+    writeFileSync(join(folder, "file.txt"), "unsaved change");
+
+    const result = run("clean", "7");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("modified or untracked files");
+    expect(existsSync(folder)).toBe(true);
   });
 });
