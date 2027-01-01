@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseConfig } from "../src/config.js";
 import { runPrSize, sizeLabel } from "../src/features/pr-size.js";
 import { fakeReader, prEvent } from "./fakes.js";
@@ -61,5 +61,53 @@ describe("custom PR size limits", () => {
       { type: "removeLabel", issue: 42, label: "size: S" },
       { type: "addLabel", issue: 42, label: "size: M" },
     ]);
+  });
+});
+
+describe("pr_size.ignore", () => {
+  const config = parseConfig("pr_size: { enabled: true, ignore: [package-lock.json, dist/] }");
+  const label = async (changedLines: number, files: { path: string; lines: number }[]) =>
+    runPrSize(prEvent({ changedLines }), config, fakeReader({ fileChanges: async () => files }));
+  const size = (name: string) => [{ type: "addLabel", issue: 42, label: name }];
+
+  it("makes no extra request with an empty list", async () => {
+    const fileChanges = vi.fn(async () => []);
+    expect(await runPrSize(prEvent({ changedLines: 900 }), on, fakeReader({ fileChanges }))).toEqual(size("size: L"));
+    expect(fileChanges).not.toHaveBeenCalled();
+  });
+
+  it("does not count an ignored file", async () => {
+    const files = [
+      { path: "src/a.ts", lines: 10 },
+      { path: "package-lock.json", lines: 900 },
+    ];
+    expect(await label(910, files)).toEqual(size("size: S"));
+  });
+
+  it("does not count anything in an ignored folder", async () => {
+    const files = [
+      { path: "src/a.ts", lines: 60 },
+      { path: "dist/deep/index.js", lines: 900 },
+    ];
+    expect(await label(960, files)).toEqual(size("size: M"));
+  });
+
+  it.each(["dist", "distribution/a.js", "src/dist/a.js", "web/package-lock.json", "package-lock.json.bak"])(
+    "counts the similar name %s",
+    async (path) => {
+      expect(await label(900, [{ path, lines: 900 }])).toEqual(size("size: L"));
+    },
+  );
+
+  it("labels a pull request where every file is ignored as small", async () => {
+    const files = [
+      { path: "package-lock.json", lines: 500 },
+      { path: "dist/index.js", lines: 400 },
+    ];
+    expect(await label(900, files)).toEqual(size("size: S"));
+  });
+
+  it("still counts lines of files GitHub did not list", async () => {
+    expect(await label(900, [{ path: "dist/index.js", lines: 100 }])).toEqual(size("size: L"));
   });
 });

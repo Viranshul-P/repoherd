@@ -132,7 +132,8 @@
       "properties": {
         "enabled": { "default": false, "type": "boolean" },
         "small_max": { "default": 50, "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-        "medium_max": { "default": 250, "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+        "medium_max": { "default": 250, "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "ignore": { "default": [], "type": "array", "items": { "type": "string", "minLength": 1 } }
       },
       "additionalProperties": false
     },

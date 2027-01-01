@@ -38,6 +38,8 @@ const PrSizeSchema = z
     enabled: z.boolean().default(false),
     small_max: z.number().int().min(1).default(50),
     medium_max: z.number().int().min(1).default(250),
+    // Files or folders (ending with "/") whose lines don't count.
+    ignore: z.array(z.string().min(1)).default([]),
   })
   .refine((config) => config.small_max < config.medium_max, {
     message: "small_max must be less than medium_max",

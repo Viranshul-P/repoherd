@@ -72,6 +72,8 @@ export interface Reader {
   openPullRequests(): Promise<PullRequestState[]>;
   /** Fresh state, not the event payload: another run may have changed it since the event fired. */
   issue(issue: number): Promise<IssueState>;
+  /** Lines added plus deleted in each file changed by this pull request. */
+  fileChanges(pr: number): Promise<{ path: string; lines: number }[]>;
   /** Paths of all files changed by this pull request. */
   changedFiles(pr: number): Promise<string[]>;
   /** Numbers of open issues (not PRs) in this repo assigned to `login`. */
@@ -183,6 +185,15 @@ export class OctokitGitHub implements Reader, Writer {
         files.flatMap((file) => (file.previous_filename ? [file.filename, file.previous_filename] : [file.filename])),
       ),
     ];
+  }
+
+  async fileChanges(pr: number): Promise<{ path: string; lines: number }[]> {
+    const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100,
+    });
+    return files.map((file) => ({ path: file.filename, lines: file.changes }));
   }
 
   async openIssuesAssignedTo(login: string): Promise<number[]> {
