@@ -9,3 +9,11 @@ describe("configuration documentation", () => {
     expect(configuration).toContain(`\`${id}\``);
   });
 });
+
+const forContributors = readFileSync(new URL("../docs/for-contributors.md", import.meta.url), "utf8");
+
+describe("contributor documentation", () => {
+  it.each(CHECKS.map((check) => [check.title, check.id]))("explains the %s check", (title, id) => {
+    expect(forContributors).toContain(`### ${title} (\`${id}\`)`);
+  });
+});
