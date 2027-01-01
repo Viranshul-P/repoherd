@@ -25,7 +25,7 @@ Your feature **never changes GitHub itself**. It returns what it wants done, and
 4. **Words:** put any text people will read in `src/messages.ts`.
 5. **Tests:** use the helpers in `test/fakes.ts`. Cover the normal case, every "do nothing" case, and "off by default".
 6. **Docs:** describe the options in [configuration.md](configuration.md).
-7. Run `npm run all`.
+7. Run `npm run schema`, then `npm run all`.
 
 ## Sometimes you also need
 

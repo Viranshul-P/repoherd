@@ -9,7 +9,8 @@ export type PlannedAction =
   | { type: "unassign"; issue: number; login: string }
   | { type: "addLabel"; issue: number; label: string }
   | { type: "removeLabel"; issue: number; label: string }
-  | { type: "status"; sha: string; state: "success" | "failure"; description: string; context: string };
+  | { type: "status"; sha: string; state: "success" | "failure"; description: string; context: string }
+  | { type: "requestReview"; issue: number; login: string };
 
 export interface Writer {
   comment(issue: number, body: string): Promise<void>;
@@ -21,6 +22,7 @@ export interface Writer {
   addLabel(issue: number, label: string): Promise<void>;
   removeLabel(issue: number, label: string): Promise<void>;
   setStatus(sha: string, state: "success" | "failure", description: string, context: string): Promise<void>;
+  requestReviewers(pr: number, reviewers: string[]): Promise<void>;
 }
 
 const firstLine = (s: string) => s.split("\n").find((l) => l.trim()) ?? "";
@@ -41,6 +43,8 @@ export function describe(a: PlannedAction): string {
       return `remove label "${a.label}" from #${a.issue}`;
     case "status":
       return `set status ${a.context} = ${a.state} on ${a.sha.slice(0, 7)}: ${a.description}`;
+    case "requestReview":
+      return `request review from @${a.login} on #${a.issue}`;
   }
 }
 
@@ -79,6 +83,9 @@ export async function execute(
         break;
       case "status":
         await writer.setStatus(a.sha, a.state, a.description, a.context);
+        break;
+      case "requestReview":
+        await writer.requestReviewers(a.issue, [a.login]);
         break;
       case "assign": {
         const assignees = await writer.assign(a.issue, a.login);
