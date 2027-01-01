@@ -11,9 +11,14 @@ describe("parseCommands", () => {
     expect(parseCommands("please /take this")).toEqual([]);
     expect(parseCommands("> /take")).toEqual([]);
     expect(parseCommands("```\n/take\n```")).toEqual([]);
+    expect(parseCommands("```\n~~~\n/take\n```")).toEqual([]);
     expect(parseCommands("~~~\n/release\n~~~")).toEqual([]);
     expect(parseCommands("    /take")).toEqual([]);
     expect(parseCommands("\t/take")).toEqual([]);
+  });
+
+  it("does not treat inline triple backticks as an unclosed code fence", () => {
+    expect(parseCommands("```example```\n/take")).toEqual(["take"]);
   });
 
   it("ignores unknown commands and returns each command once", () => {
