@@ -125,6 +125,15 @@ export const messages = {
   targetBranchOk: (branch: string) => `Targets \`${branch}\`.`,
   targetBranchWrong: (allowed: string[]) =>
     `Target branch must be ${allowed.map((b) => `\`${b}\``).join(", ")}. Click Edit next to the title, then choose the base branch.`,
+  restrictedPathsExempt: () => "This check only applies to first-time contributors.",
+  restrictedPathsOk: () => "No restricted files changed.",
+  incompletePaths: () =>
+    "Could not verify the complete list of changed files. Ask a maintainer to review this pull request.",
+  restrictedPathsFound: (files: string[]) => {
+    const shown = files.slice(0, 5).map(code).join(", ");
+    const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
+    return `Restricted files changed: ${shown}${remaining}. Remove those changes or ask a maintainer for help.`;
+  },
   blockedFilesOk: () => "No blocked files changed.",
   blockedFilesFound: (files: string[]) => {
     const shown = files.slice(0, 5).map(code).join(", ");

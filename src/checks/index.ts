@@ -1,5 +1,6 @@
 import { duplicatePr } from "./duplicate-pr.js";
 import { authorAssigned } from "./author-assigned.js";
+import { restrictedPaths } from "./restricted-paths.js";
 import { blockedFiles } from "./blocked-files.js";
 import { linkedIssue } from "./linked-issue.js";
 import { signedOff } from "./signed-off.js";
@@ -26,5 +27,6 @@ export const CHECKS: Check<any>[] = [
   maxChangedLines,
   targetBranch,
   blockedFiles,
+  restrictedPaths,
   titleLength,
 ];

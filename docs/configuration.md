@@ -31,6 +31,9 @@ checks:
     enabled: true # default false
   author_assigned:
     enabled: false # default false
+  restricted_paths:
+    enabled: false
+    paths: [".github/", "dist/"]
   blocked_files:
     enabled: true # default false
     paths: [dist/, package-lock.json]
@@ -118,6 +121,7 @@ RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If som
 | `template_filled`   | The required Markdown headings exist and contain content beyond comments or whitespace.                                              | `enabled`, `required_sections` (list of heading texts, default `[]`) | off     |
 | `max_changed_lines` | The pull request changes at most `max` lines (added plus deleted). Lock files and generated files count too.                         | `enabled`, `max` (500)                                               | off     |
 | `target_branch`     | The pull request targets one of the `allowed` base branches.                                                                         | `enabled`, `allowed` (`[main]`)                                      | off     |
+| `restricted_paths`  | First-time contributors avoid restricted files.                                                                                      | `enabled`, `paths`                                                   | off     |
 | `blocked_files`     | No configured blocked paths are changed.                                                                                             | `enabled`, `paths`                                                   | off     |
 | `title_length`      | The trimmed title meets the minimum length.                                                                                          | `enabled`, `min_length` (positive integer, default 10)               | off     |
 
@@ -157,6 +161,17 @@ thank_first_merge:
 ```
 
 Your workflow must include `closed` in the `pull_request_target` types.
+
+### Restricted paths
+
+Enable `checks.restricted_paths` to check pull requests from authors GitHub
+classifies as `FIRST_TIMER`, `FIRST_TIME_CONTRIBUTOR` or `NONE`. The default
+paths are `.github/` and `dist/`. The same exact file and folder rules as
+`blocked_files` apply to both names of a renamed file. Use `blocked_files`
+for restrictions that apply to everyone.
+
+GitHub returns at most 3,000 files. If the list is incomplete or the event
+has no file count, the check fails and asks for maintainer review.
 
 ### Blocked files
 

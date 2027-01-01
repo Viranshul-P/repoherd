@@ -115,6 +115,19 @@
           },
           "additionalProperties": false
         },
+        "restricted_paths": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "enabled": { "default": false, "type": "boolean" },
+            "paths": {
+              "default": [".github/", "dist/"],
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          },
+          "additionalProperties": false
+        },
         "title_length": {
           "default": {},
           "type": "object",

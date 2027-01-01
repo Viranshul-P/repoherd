@@ -14,6 +14,8 @@ export interface PullRequest {
   fromFork: boolean;
   /** Lines added plus lines deleted. */
   changedLines: number;
+  authorAssociation: string;
+  changedFileCount: number | null;
   /** Target (base) branch name. */
   baseBranch: string;
 }

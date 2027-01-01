@@ -52,6 +52,7 @@ describe("parseConfig", () => {
           enabled: false,
           allowed: ["main"],
         },
+        restricted_paths: { enabled: false, paths: [".github/", "dist/"] },
         blocked_files: {
           enabled: false,
           paths: [],
@@ -270,4 +271,8 @@ describe("pr_size.ignore", () => {
   it.each(["dist/", "[1]", '[""]'])("rejects %s", (value) => {
     expect(() => parseConfig(`pr_size: { ignore: ${value} }`)).toThrow(/pr_size\.ignore/);
   });
+});
+
+it("rejects empty restricted paths", () => {
+  expect(() => parseConfig('checks:\n  restricted_paths:\n    paths: [""]')).toThrow(/restricted_paths/);
 });
