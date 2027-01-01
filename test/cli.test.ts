@@ -3,8 +3,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parse } from "yaml";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { parseConfig } from "../src/config.js";
+
+// These tests start many processes, which is slow on Windows runners.
+vi.setConfig({ testTimeout: 30_000 });
 
 const cli = resolve("bin/repoherd.mjs");
 const tmp = mkdtempSync(join(tmpdir(), "repoherd-"));
@@ -31,7 +34,17 @@ beforeAll(() => {
   git(remote, "update-ref", "refs/pull/7/head", "HEAD");
   git(remote, "checkout", "--force", "main");
   git(tmp, "clone", remote, "local");
+  git(local, "remote", "set-url", "origin", "https://github.com/owner/repo.git");
+  git(local, "config", `url.file://${remote}.insteadOf`, "https://github.com/owner/repo.git");
   writeFileSync(join(local, ".git/hooks/post-checkout"), "#!/bin/sh\ntouch hook-ran\n", { mode: 0o755 });
+});
+afterEach(() => {
+  const folder = `${local}-pr-7`;
+  if (existsSync(folder)) git(local, "worktree", "remove", "--force", folder);
+  git(local, "config", "--replace-all", "remote.origin.url", "https://github.com/owner/repo.git");
+  git(local, "config", "--replace-all", `url.file://${remote}.insteadOf`, "https://github.com/owner/repo.git");
+  const otherFolder = `${local}-pr-8`;
+  if (existsSync(otherFolder)) rmSync(otherFolder, { recursive: true, force: true });
 });
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -44,6 +57,70 @@ describe("repoherd review", () => {
     expect(readFileSync(`${local}-pr-7/file.txt`, "utf8")).toBe("from the PR");
     expect(readFileSync(join(local, "file.txt"), "utf8")).toBe("my unsaved work");
     expect(existsSync(`${local}-pr-7/hook-ran`)).toBe(false);
+  });
+
+  it("accepts a pull request number with a leading hash", () => {
+    const result = run("review", "#7");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Pull request #7 is ready");
+  });
+
+  it("accepts a pull request URL for this repository, including a files suffix", () => {
+    const result = run("review", "https://github.com/OWNER/REPO/pull/7/files");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Pull request #7 is ready");
+  });
+
+  it("accepts GitHub remotes with a username", () => {
+    git(local, "config", "--replace-all", "remote.origin.url", "https://name@github.com/owner/repo.git");
+    git(
+      local,
+      "config",
+      "--replace-all",
+      "url.file://" + remote + ".insteadOf",
+      "https://name@github.com/owner/repo.git",
+    );
+    const result = run("review", "https://github.com/owner/repo/pull/7");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Pull request #7 is ready");
+  });
+
+  it("never includes remote credentials in a repository mismatch error", () => {
+    git(local, "config", "--replace-all", "remote.origin.url", "https://name:secret-token@github.com/owner/repo.git");
+    git(
+      local,
+      "config",
+      "--replace-all",
+      "url.file://" + remote + ".insteadOf",
+      "https://name:secret-token@github.com/owner/repo.git",
+    );
+    const result = run("review", "https://github.com/another/repo/pull/7");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('remote "origin" is owner/repo');
+    expect(result.stderr).not.toContain("secret-token");
+    expect(result.stderr).not.toContain("name:secret-token");
+  });
+
+  it("keeps numeric pull requests compatible with a relative path remote", () => {
+    git(local, "config", "--replace-all", "remote.origin.url", "../remote");
+    const result = run("review", "7");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Pull request #7 is ready");
+  });
+
+  it("matches GitHub pull request URLs against an SSH remote", () => {
+    git(local, "remote", "set-url", "origin", "git@github.com:owner/repo.git");
+    git(local, "config", `url.file://${remote}.insteadOf`, "git@github.com:owner/repo.git");
+    const result = run("review", "https://github.com/owner/repo/pull/7");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Pull request #7 is ready");
+  });
+
+  it("refuses a pull request URL for another repository before fetching", () => {
+    const result = run("review", "https://github.com/another/repo/pull/7");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("pull request belongs to another/repo");
+    expect(existsSync(`${local}-pr-7`)).toBe(false);
   });
 
   it("refuses when the folder already exists", () => {
@@ -63,16 +140,42 @@ describe("repoherd review", () => {
   it("shows the usage for anything it doesn't understand", () => {
     for (const args of [
       [],
+      ["unknown"],
       ["review"],
       ["review", "0"],
       ["review", "--force"],
+      ["clean"],
+      ["clean", "0"],
+      ["clean", "7", "x"],
       ["init", "x"],
       ["review", "7", "origin", "x"],
+      ["review", "12abc"],
+      ["review", "https://github.com/owner/repo/issues/7"],
+      ["--help", "extra"],
+      ["--version", "extra"],
     ]) {
       const result = run(...args);
       expect(result.status).toBe(1);
+      expect(result.stdout).toBe("");
       expect(result.stderr).toContain("Usage:");
     }
+  });
+});
+
+describe("repoherd help and version", () => {
+  it.each(["--help", "-h", "help"])("prints usage to stdout and exits 0 for %s", (flag) => {
+    const result = run(flag);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("Usage:");
+  });
+
+  it("prints the package.json version to stdout and exits 0 for --version", () => {
+    const { version } = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
+    const result = run("--version");
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.trim()).toBe(version);
   });
 });
 
@@ -112,5 +215,37 @@ describe("repoherd init", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("not a git repository");
     expect(existsSync(join(dir, ".github"))).toBe(false);
+  });
+});
+
+describe("repoherd clean", () => {
+  it("removes the pull request folder", () => {
+    const folder = `${local}-pr-7`;
+    if (!existsSync(folder)) {
+      expect(run("review", "7").status).toBe(0);
+    }
+    const result = run("clean", "7");
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toMatch(/^Removed .*local-pr-7$/m);
+    expect(existsSync(folder)).toBe(false);
+  });
+
+  it("explains when there is nothing to remove", () => {
+    const result = run("clean", "999");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("No folder to remove");
+    expect(existsSync(`${local}-pr-999`)).toBe(false);
+  });
+
+  it("refuses to remove when there are unsaved changes", () => {
+    expect(run("review", "7").status).toBe(0);
+    const folder = `${local}-pr-7`;
+    writeFileSync(join(folder, "file.txt"), "unsaved change");
+
+    const result = run("clean", "7");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("modified or untracked files");
+    expect(existsSync(folder)).toBe(true);
   });
 });

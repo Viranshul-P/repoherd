@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RepoHerd on your own machine. Plain JavaScript with no dependencies, so npx can run it directly.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const USAGE = `Usage:
@@ -10,17 +10,29 @@ const USAGE = `Usage:
       Adds RepoHerd to the repository you are in: a workflow file and a config file.
       Existing files are never changed.
 
-  repoherd review <pull request number> [remote]
+  repoherd review <number | #number | GitHub pull request URL> [remote]
       Opens a pull request in its own folder (a git worktree), next to your repository.
-      Your current branch and unsaved work stay untouched. The default remote is "origin".`;
+      Your current branch and unsaved work stay untouched. The URL must match the selected remote. The default remote is "origin".
+
+  repoherd clean <pull request number>
+      Removes the folder created by "repoherd review" using git worktree remove.
+      Refuses if there are unsaved changes.
+
+  repoherd --help | -h | help
+      Shows this help message.
+
+  repoherd --version
+      Prints the RepoHerd version.`;
 
 // The README shows the same workflow; a test keeps the two equal.
 const WORKFLOW = `name: repoherd
 on:
+  issues:
+    types: [opened, edited]
   issue_comment:
     types: [created]
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
 
 permissions:
   contents: read
@@ -76,7 +88,69 @@ Next steps:
   4. Happy with it? Set "mode: active" in .github/repoherd.yml.`);
 }
 
-function review(pr, remote) {
+function githubRepository(value) {
+  const ssh = value.match(/^(?:git@github\.com:|ssh:\/\/(?:git@)?github\.com\/)([^/]+)\/([^/]+?)(?:\.git)?\/?$/i);
+  if (ssh) return (ssh[1] + "/" + ssh[2]).toLowerCase();
+
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.hostname.toLowerCase() !== "github.com" || !["https:", "http:", "ssh:"].includes(url.protocol) || url.port) {
+    return null;
+  }
+  const match = url.pathname.match(/^\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/);
+  return match ? (match[1] + "/" + match[2]).toLowerCase() : null;
+}
+
+function parsePullRequest(value) {
+  if (/^[1-9]\d*$/.test(value) || /^#[1-9]\d*$/.test(value)) {
+    return { number: value.replace(/^#/, "") };
+  }
+
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("expected a pull request number, #number, or GitHub pull request URL");
+  }
+  const match = url.pathname.match(/^\/([^/]+)\/([^/]+)\/pull\/([1-9]\d*)(?:\/.*)?$/);
+  if (
+    url.protocol !== "https:" ||
+    url.hostname.toLowerCase() !== "github.com" ||
+    url.username ||
+    url.password ||
+    url.port ||
+    !match
+  ) {
+    throw new Error("expected a pull request number, #number, or GitHub pull request URL");
+  }
+  return {
+    number: match[3],
+    repository: (match[1] + "/" + match[2]).toLowerCase(),
+    repositoryLabel: match[1] + "/" + match[2],
+  };
+}
+
+function review(input, remote) {
+  const { number: pr, repository, repositoryLabel } = parsePullRequest(input);
+  if (repository) {
+    // Never include the remote URL in an error: HTTPS remotes may contain credentials.
+    const address = git("config", "--get", "remote." + remote + ".url");
+    const actual = githubRepository(address);
+    if (actual !== repository) {
+      throw new Error(
+        "pull request belongs to " +
+          repositoryLabel +
+          ', but remote "' +
+          remote +
+          '" is ' +
+          (actual ?? "not on GitHub"),
+      );
+    }
+  }
   const folder = `${git("rev-parse", "--show-toplevel")}-pr-${pr}`;
   if (existsSync(folder)) {
     throw new Error(`${folder} already exists. Remove it first: git worktree remove "${folder}"`);
@@ -90,16 +164,43 @@ None of its code has been run. Read the changes before you install or test anyth
 When you're done: git worktree remove "${folder}"`);
 }
 
+function clean(pr) {
+  const folder = `${git("rev-parse", "--show-toplevel")}-pr-${pr}`;
+  if (!existsSync(folder)) {
+    throw new Error(`No folder to remove at ${folder}`);
+  }
+  git("worktree", "remove", folder);
+  console.log(`Removed ${folder}`);
+}
+
 const [command, ...args] = process.argv.slice(2);
+const isHelp = (command === "--help" || command === "-h" || command === "help") && args.length === 0;
+const isVersion = command === "--version" && args.length === 0;
 const isInit = command === "init" && args.length === 0;
-const isReview = command === "review" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length <= 2;
-if (!isInit && !isReview) {
+const reviewInput = args[0] ?? "";
+const isReviewInput =
+  /^[1-9]\d*$/.test(reviewInput) ||
+  /^#[1-9]\d*$/.test(reviewInput) ||
+  /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/[1-9]\d*(?:\/.*)?(?:\?.*)?(?:#.*)?$/i.test(reviewInput);
+const isReview = command === "review" && isReviewInput && args.length <= 2;
+const isClean = command === "clean" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length === 1;
+if (isHelp) {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (isVersion) {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  console.log(pkg.version);
+  process.exit(0);
+}
+if (!isInit && !isReview && !isClean) {
   console.error(USAGE);
   process.exit(1);
 }
 try {
   if (isInit) init();
-  else review(args[0], args[1] ?? "origin");
+  else if (isReview) review(args[0], args[1] ?? "origin");
+  else clean(args[0]);
 } catch (e) {
   console.error(`repoherd: ${e.stderr?.trim() || e.message}`);
   process.exit(1);

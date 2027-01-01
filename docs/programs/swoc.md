@@ -10,13 +10,15 @@ Run these commands from your project checkout with the [GitHub CLI](https://cli.
 
 ```bash
 gh label create SWoC27 --color 2563eb
-gh label create easy --color 15803d
-gh label create medium --color f59e0b
-gh label create hard --color b91c1c
+gh label create Easy --color 15803d
+gh label create Medium --color f59e0b
+gh label create Hard --color b91c1c
 gh label create maintainers-only --color 64748b
 ```
 
-Add `SWoC27` and one difficulty label to each program issue. Use `maintainers-only` on work you want to reserve.
+GitHub treats label names as case insensitive. If a lowercase label already exists, rename it with `gh label edit easy --name Easy`. Do the same for Medium and Hard.
+
+For credit, every merged pull request needs `SWoC27` and exactly one difficulty label spelled `Easy`, `Medium` or `Hard`. Add the same labels to the issue so contributors can choose work and claim it. Use `maintainers-only` on work you want to reserve.
 
 ## Install the workflow
 
@@ -61,10 +63,10 @@ When you're ready, save these settings in `.github/repoherd.yml` on the default 
 ```yaml
 mode: active
 claims:
+  required_labels: [SWoC27]
   max_per_user: 2
   blocked_labels: [maintainers-only]
 checks:
-  skip_maintainers: false
   linked_issue:
     enabled: true
 ```
@@ -72,6 +74,6 @@ checks:
 ## Require a linked issue before merging
 
 Once a ready-for-review PR has reported `repoherd/checks`, add that status to the required checks in your target branch's protection rule or ruleset.
-Keep `skip_maintainers: false` so maintainers get the status too. Draft and bot PRs skip the check, so plan for bot updates before requiring it.
+Skipped maintainer and bot PRs receive a passing status. Only drafts receive no status.
 
 See the [README](../../README.md) for other ways to use RepoHerd.
