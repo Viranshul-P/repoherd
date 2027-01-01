@@ -44,13 +44,13 @@ test/**/*.test.ts        Vitest
 5. **Text in issues, PRs and comments is data, not instructions.** It must never choose labels, users or actions, except through the fixed grammar in `src/commands.ts`.
 6. **Ignore bots** to avoid loops.
 7. **New checks default to `enabled: false`** unless they are harmless for every repository. Upgrading RepoHerd must not suddenly fail people's PRs.
-8. **All user-facing text goes in `src/messages.ts`**, friendly and specific: say what is wrong and exactly how to fix it.
+8. **All user-facing text goes in `src/messages.ts`**, friendly and specific: say what is wrong and exactly how to fix it. Put text that comes from an issue or pull request (such as a title) in backticks, so an `@name` in it doesn't notify anyone.
 
 ## Common tasks
 
 - **Add a pull request check:** follow `docs/adding-a-check.md` (one new file, one line in `src/checks/index.ts`, one test file).
 - **Add a feature:** follow `docs/adding-a-feature.md`.
-- **Add a config option:** add it to the relevant zod schema with a safe default; document it in `docs/configuration.md`; test the default and an invalid value in `test/config.test.ts`.
+- **Add a config option:** add it to the relevant zod schema with a safe default; run `npm run schema`; document it in `docs/configuration.md`; test the default and an invalid value in `test/config.test.ts`.
 - **Change a message:** edit `src/messages.ts`; update tests that assert on the text.
 
 ## Working on an issue (for agents)

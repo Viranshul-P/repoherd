@@ -51,4 +51,8 @@ describe("conventional_title check", () => {
   it("keeps the example inside one Markdown table cell", async () => {
     expect((await check("Support a | b")).message).toContain("a \\| b");
   });
+
+  it("keeps pull request mentions inside inline code", async () => {
+    expect((await check("Support @someone")).message).toContain("`feat: Support @someone`");
+  });
 });

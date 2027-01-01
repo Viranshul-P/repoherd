@@ -1,5 +1,37 @@
 import type { getOctokit } from "@actions/github";
 import type { Writer } from "./actions.js";
+import { messages } from "./messages.js";
+
+export interface PullRequestState {
+  number: number;
+  baseRefName: string;
+  repositoryUrl: string;
+  isDraft: boolean;
+  authorIsBot: boolean;
+  mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN" | null;
+  labels: string[];
+}
+
+interface PullRequestPage {
+  repository: {
+    url: string;
+    pullRequests: {
+      nodes: Array<
+        Pick<PullRequestState, "number" | "baseRefName" | "isDraft" | "mergeable"> & {
+          author: { __typename: string } | null;
+          labels: { nodes: { name: string }[]; pageInfo: { hasNextPage: boolean } };
+        }
+      >;
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+    };
+  };
+}
+
+export interface PullRequestCommit {
+  sha: string;
+  message: string;
+  isMerge: boolean;
+}
 
 export interface IssueState {
   state: "open" | "closed";
@@ -8,14 +40,56 @@ export interface IssueState {
   labels: string[];
 }
 
+export interface PullRequestRef {
+  number: number;
+  author: string;
+}
+
+export interface AssignedIssue {
+  number: number;
+  assignees: string[];
+}
+
+export type TimelineEvent =
+  | {
+      kind: "assigned";
+      assignee: string;
+      actorIsBot: boolean;
+      createdAt: string;
+    }
+  | {
+      kind: "commented";
+      author: string;
+      authorIsBot: boolean;
+      body: string;
+      createdAt: string;
+    };
+
 /** Read-only queries features may make. Tests use a fake; production uses OctokitGitHub. */
 export interface Reader {
+  defaultBranch(): Promise<string>;
+  readFile(path: string, ref: string): Promise<string | null>;
+  openPullRequests(): Promise<PullRequestState[]>;
   /** Fresh state, not the event payload: another run may have changed it since the event fired. */
   issue(issue: number): Promise<IssueState>;
+  /** Lines added plus deleted in each file changed by this pull request. */
+  fileChanges(pr: number): Promise<{ path: string; lines: number }[]>;
+  /** Paths of all files changed by this pull request. */
+  changedFiles(pr: number): Promise<string[]>;
   /** Numbers of open issues (not PRs) in this repo assigned to `login`. */
   openIssuesAssignedTo(login: string): Promise<number[]>;
+  /** Open issues (not PRs) in this repo that currently have at least one assignee. */
+  openAssignedIssues(): Promise<AssignedIssue[]>;
+  /** Relevant `assigned` and `commented` timeline events for one issue in a single paginated read. */
+  issueTimeline(issue: number): Promise<TimelineEvent[]>;
+  pullRequestCommits(pr: number): Promise<PullRequestCommit[]>;
+  openPullRequestsBy(login: string): Promise<number[]>;
   /** Issues in this repo that the PR will close (`Closes #12`, or linked in the sidebar). */
   linkedIssues(pr: number): Promise<number[]>;
+  /** Numbers of merged pull requests in this repo opened by `login`. */
+  mergedPullRequestsBy(login: string): Promise<number[]>;
+  /** Open PRs in this repo that will close the issue, drafts included. */
+  openPullRequestsClosing(issue: number): Promise<PullRequestRef[]>;
   /** Id of RepoHerd's own earlier comment containing `marker`, or null. */
   findBotComment(issue: number, marker: string): Promise<number | null>;
 }
@@ -31,6 +105,49 @@ export class OctokitGitHub implements Reader, Writer {
 
   private get r() {
     return { owner: this.owner, repo: this.repo };
+  }
+
+  async defaultBranch(): Promise<string> {
+    const { data } = await this.octokit.rest.repos.get(this.r);
+    if (!data.default_branch) throw new Error(messages.missingDefaultBranch);
+    return data.default_branch;
+  }
+
+  async openPullRequests(): Promise<PullRequestState[]> {
+    const pulls: PullRequestState[] = [];
+    let after: string | null = null;
+    // REST's list endpoint omits mergeability. GraphQL gives us a whole page in one read.
+    do {
+      const data: PullRequestPage = await this.octokit.graphql<PullRequestPage>(
+        `query($owner: String!, $repo: String!, $after: String) {
+          repository(owner: $owner, name: $repo) {
+            url
+            pullRequests(states: [OPEN], first: 50, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {
+              nodes {
+                number baseRefName isDraft mergeable
+                author { __typename }
+                labels(first: 100) { nodes { name } pageInfo { hasNextPage } }
+              }
+              pageInfo { hasNextPage endCursor }
+            }
+          }
+        }`,
+        { ...this.r, after },
+      );
+      for (const { author, labels, ...pr } of data.repository.pullRequests.nodes) {
+        pulls.push({
+          ...pr,
+          repositoryUrl: data.repository.url,
+          authorIsBot: author?.__typename === "Bot",
+          labels: labels.pageInfo.hasNextPage ? (await this.issue(pr.number)).labels : labels.nodes.map((l) => l.name),
+        });
+      }
+      const page: PullRequestPage["repository"]["pullRequests"]["pageInfo"] = data.repository.pullRequests.pageInfo;
+      if (!page.hasNextPage) break;
+      if (!page.endCursor || page.endCursor === after) throw new Error(messages.missingPullCursor);
+      after = page.endCursor;
+    } while (after);
+    return pulls;
   }
 
   /** File text at `ref`, or null if it does not exist. */
@@ -57,6 +174,28 @@ export class OctokitGitHub implements Reader, Writer {
     };
   }
 
+  async changedFiles(pr: number): Promise<string[]> {
+    const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100,
+    });
+    return [
+      ...new Set(
+        files.flatMap((file) => (file.previous_filename ? [file.filename, file.previous_filename] : [file.filename])),
+      ),
+    ];
+  }
+
+  async fileChanges(pr: number): Promise<{ path: string; lines: number }[]> {
+    const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100,
+    });
+    return files.map((file) => ({ path: file.filename, lines: file.changes }));
+  }
+
   async openIssuesAssignedTo(login: string): Promise<number[]> {
     const items = await this.octokit.paginate(this.octokit.rest.issues.listForRepo, {
       ...this.r,
@@ -65,6 +204,77 @@ export class OctokitGitHub implements Reader, Writer {
       per_page: 100,
     });
     return items.filter((i) => !i.pull_request).map((i) => i.number);
+  }
+
+  async openAssignedIssues(): Promise<AssignedIssue[]> {
+    const items = await this.octokit.paginate(this.octokit.rest.issues.listForRepo, {
+      ...this.r,
+      state: "open",
+      per_page: 100,
+    });
+    return items
+      .filter((i) => !i.pull_request && (i.assignees?.length ?? 0) > 0)
+      .map((i) => ({
+        number: i.number,
+        assignees: (i.assignees ?? []).map((a) => a.login),
+      }));
+  }
+
+  async issueTimeline(issue: number): Promise<TimelineEvent[]> {
+    const raw = await this.octokit.paginate(this.octokit.rest.issues.listEventsForTimeline, {
+      ...this.r,
+      issue_number: issue,
+      per_page: 100,
+    });
+    const events: TimelineEvent[] = [];
+    for (const item of raw as Array<Record<string, any>>) {
+      if (item.event === "assigned" && item.assignee?.login && typeof item.created_at === "string") {
+        events.push({
+          kind: "assigned",
+          assignee: String(item.assignee.login),
+          actorIsBot: item.actor?.type === "Bot",
+          createdAt: item.created_at,
+        });
+      } else if (item.event === "commented" && typeof item.created_at === "string") {
+        const user = item.user ?? item.actor;
+        events.push({
+          kind: "commented",
+          author: String(user?.login ?? ""),
+          authorIsBot: user?.type === "Bot",
+          body: String(item.body ?? ""),
+          createdAt: item.created_at,
+        });
+      }
+    }
+    return events;
+  }
+
+  async mergedPullRequestsBy(login: string): Promise<number[]> {
+    // Two results are enough to know whether there was an earlier one.
+    const { data } = await this.octokit.rest.search.issuesAndPullRequests({
+      q: `repo:${this.owner}/${this.repo} is:pr is:merged author:${login}`,
+      per_page: 2,
+    });
+    return data.items.map((i) => i.number);
+  }
+
+  async pullRequestCommits(pr: number): Promise<PullRequestCommit[]> {
+    const commits = await this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100,
+    });
+    return commits.map((c) => ({ sha: c.sha, message: c.commit.message, isMerge: c.parents.length > 1 }));
+  }
+
+  async openPullRequestsBy(login: string): Promise<number[]> {
+    const pulls = await this.octokit.paginate(this.octokit.rest.pulls.list, {
+      ...this.r,
+      state: "open",
+      per_page: 100,
+    });
+    const author = login.toLowerCase();
+    return pulls.filter((p) => p.user?.login.toLowerCase() === author).map((p) => p.number);
   }
 
   async linkedIssues(pr: number): Promise<number[]> {
@@ -82,6 +292,26 @@ export class OctokitGitHub implements Reader, Writer {
     const nodes: any[] = data.repository?.pullRequest?.closingIssuesReferences?.nodes ?? [];
     const here = `${this.owner}/${this.repo}`.toLowerCase();
     return nodes.filter((n) => n.repository.nameWithOwner.toLowerCase() === here).map((n) => n.number);
+  }
+
+  async openPullRequestsClosing(issue: number): Promise<PullRequestRef[]> {
+    const data: any = await this.octokit.graphql(
+      `query($owner: String!, $repo: String!, $issue: Int!) {
+        repository(owner: $owner, name: $repo) {
+          issue(number: $issue) {
+            closedByPullRequestsReferences(first: 25, includeClosedPrs: false) {
+              nodes { number author { login } repository { nameWithOwner } }
+            }
+          }
+        }
+      }`,
+      { owner: this.owner, repo: this.repo, issue },
+    );
+    const nodes: any[] = data.repository?.issue?.closedByPullRequestsReferences?.nodes ?? [];
+    const here = `${this.owner}/${this.repo}`.toLowerCase();
+    return nodes
+      .filter((n) => n.repository.nameWithOwner.toLowerCase() === here)
+      .map((n) => ({ number: n.number, author: n.author?.login ?? "ghost" })); // null once the account is deleted
   }
 
   async findBotComment(issue: number, marker: string): Promise<number | null> {
@@ -136,5 +366,9 @@ export class OctokitGitHub implements Reader, Writer {
 
   async unassign(issue: number, login: string): Promise<void> {
     await this.octokit.rest.issues.removeAssignees({ ...this.r, issue_number: issue, assignees: [login] });
+  }
+
+  async requestReviewers(pr: number, reviewers: string[]): Promise<void> {
+    await this.octokit.rest.pulls.requestReviewers({ ...this.r, pull_number: pr, reviewers });
   }
 }

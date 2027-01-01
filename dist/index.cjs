@@ -587,10 +587,10 @@ var require_errors = __commonJS({
     };
     var kHTTPParserError = /* @__PURE__ */ Symbol.for("undici.error.UND_ERR_HTTP_PARSER");
     var HTTPParserError = class extends Error {
-      constructor(message, code, data) {
+      constructor(message, code2, data) {
         super(message);
         this.name = "HTTPParserError";
-        this.code = code ? `HPE_${code}` : void 0;
+        this.code = code2 ? `HPE_${code2}` : void 0;
         this.data = data ? data.toString() : void 0;
       }
       static [Symbol.hasInstance](instance) {
@@ -613,12 +613,12 @@ var require_errors = __commonJS({
     };
     var kRequestRetryError = /* @__PURE__ */ Symbol.for("undici.error.UND_ERR_REQ_RETRY");
     var RequestRetryError = class extends UndiciError {
-      constructor(message, code, { headers, data }) {
+      constructor(message, code2, { headers, data }) {
         super(message);
         this.name = "RequestRetryError";
         this.message = message || "Request retry error";
         this.code = "UND_ERR_REQ_RETRY";
-        this.statusCode = code;
+        this.statusCode = code2;
         this.data = data;
         this.headers = headers;
       }
@@ -629,12 +629,12 @@ var require_errors = __commonJS({
     };
     var kResponseError = /* @__PURE__ */ Symbol.for("undici.error.UND_ERR_RESPONSE");
     var ResponseError = class extends UndiciError {
-      constructor(message, code, { headers, data }) {
+      constructor(message, code2, { headers, data }) {
         super(message);
         this.name = "ResponseError";
         this.message = message || "Response error";
         this.code = "UND_ERR_RESPONSE";
-        this.statusCode = code;
+        this.statusCode = code2;
         this.data = data;
         this.headers = headers;
       }
@@ -844,8 +844,8 @@ var require_tree = __commonJS({
         if (index === void 0 || index >= key.length) {
           throw new TypeError("Unreachable");
         }
-        const code = this.code = key.charCodeAt(index);
-        if (code > 127) {
+        const code2 = this.code = key.charCodeAt(index);
+        if (code2 > 127) {
           throw new TypeError("key must be ascii string");
         }
         if (key.length !== ++index) {
@@ -866,11 +866,11 @@ var require_tree = __commonJS({
         let index = 0;
         let node2 = this;
         while (true) {
-          const code = key.charCodeAt(index);
-          if (code > 127) {
+          const code2 = key.charCodeAt(index);
+          if (code2 > 127) {
             throw new TypeError("key must be ascii string");
           }
-          if (node2.code === code) {
+          if (node2.code === code2) {
             if (length === ++index) {
               node2.value = value;
               break;
@@ -880,7 +880,7 @@ var require_tree = __commonJS({
               node2.middle = new _TstNode(key, value, index);
               break;
             }
-          } else if (node2.code < code) {
+          } else if (node2.code < code2) {
             if (node2.left !== null) {
               node2 = node2.left;
             } else {
@@ -904,19 +904,19 @@ var require_tree = __commonJS({
         let index = 0;
         let node2 = this;
         while (node2 !== null && index < keylength) {
-          let code = key[index];
-          if (code <= 90 && code >= 65) {
-            code |= 32;
+          let code2 = key[index];
+          if (code2 <= 90 && code2 >= 65) {
+            code2 |= 32;
           }
           while (node2 !== null) {
-            if (code === node2.code) {
+            if (code2 === node2.code) {
               if (keylength === ++index) {
                 return node2;
               }
               node2 = node2.middle;
               break;
             }
-            node2 = node2.code < code ? node2.left : node2.right;
+            node2 = node2.code < code2 ? node2.left : node2.right;
           }
         }
         return null;
@@ -1623,11 +1623,11 @@ var require_diagnostics = __commonJS({
         websocketDebuglog("connection opened %s%s", address, port ? `:${port}` : "");
       });
       diagnosticsChannel.channel("undici:websocket:close").subscribe((evt) => {
-        const { websocket, code, reason } = evt;
+        const { websocket, code: code2, reason } = evt;
         websocketDebuglog(
           "closed connection to %s - %s %s",
           websocket.url,
-          code,
+          code2,
           reason
         );
       });
@@ -4115,9 +4115,9 @@ var require_util2 = __commonJS({
     }
     function isValidEncodedURL(url2) {
       for (let i = 0; i < url2.length; ++i) {
-        const code = url2.charCodeAt(i);
-        if (code > 126 || // Non-US-ASCII + DEL
-        code < 32) {
+        const code2 = url2.charCodeAt(i);
+        if (code2 > 126 || // Non-US-ASCII + DEL
+        code2 < 32) {
           return false;
         }
       }
@@ -4708,8 +4708,8 @@ var require_util2 = __commonJS({
       }
       const rangeStart = collectASequenceOfCodePoints(
         (char) => {
-          const code = char.charCodeAt(0);
-          return code >= 48 && code <= 57;
+          const code2 = char.charCodeAt(0);
+          return code2 >= 48 && code2 <= 57;
         },
         data,
         position
@@ -4735,8 +4735,8 @@ var require_util2 = __commonJS({
       }
       const rangeEnd = collectASequenceOfCodePoints(
         (char) => {
-          const code = char.charCodeAt(0);
-          return code >= 48 && code <= 57;
+          const code2 = char.charCodeAt(0);
+          return code2 >= 48 && code2 <= 57;
         },
         data,
         position
@@ -7039,9 +7039,9 @@ var require_client_h2 = __commonJS({
       this[kSocket][kError] = err;
       this[kClient][kOnError](err);
     }
-    function onHttp2FrameError(type, code, id) {
+    function onHttp2FrameError(type, code2, id) {
       if (id === 0) {
-        const err = new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code}`);
+        const err = new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code2}`);
         this[kSocket][kError] = err;
         this[kClient][kOnError](err);
       }
@@ -7051,8 +7051,8 @@ var require_client_h2 = __commonJS({
       this.destroy(err);
       util.destroy(this[kSocket], err);
     }
-    function onHTTP2GoAway(code) {
-      const err = this[kError] || new SocketError(`HTTP/2: "GOAWAY" frame received with code ${code}`, util.getSocketInfo(this));
+    function onHTTP2GoAway(code2) {
+      const err = this[kError] || new SocketError(`HTTP/2: "GOAWAY" frame received with code ${code2}`, util.getSocketInfo(this));
       const client = this[kClient];
       client[kSocket] = null;
       client[kHTTPContext] = null;
@@ -7257,8 +7257,8 @@ var require_client_h2 = __commonJS({
       stream.once("error", function(err) {
         abort(err);
       });
-      stream.once("frameError", (type, code) => {
-        abort(new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code}`));
+      stream.once("frameError", (type, code2) => {
+        abort(new InformationalError(`HTTP/2: "frameError" received - type ${type}, code ${code2}`));
       });
       return true;
       function writeBodyH2() {
@@ -9206,7 +9206,7 @@ var require_retry_handler = __commonJS({
         if (this.handler.onBodySent) return this.handler.onBodySent(chunk);
       }
       static [kRetryHandlerDefaultRetry](err, { state, opts }, cb) {
-        const { statusCode, code, headers } = err;
+        const { statusCode, code: code2, headers } = err;
         const { method, retryOptions } = opts;
         const {
           maxRetries,
@@ -9218,7 +9218,7 @@ var require_retry_handler = __commonJS({
           methods
         } = retryOptions;
         const { counter } = state;
-        if (code && code !== "UND_ERR_REQ_RETRY" && !errorCodes.includes(code)) {
+        if (code2 && code2 !== "UND_ERR_REQ_RETRY" && !errorCodes.includes(code2)) {
           cb(err);
           return;
         }
@@ -11974,8 +11974,8 @@ var require_headers = __commonJS({
     var util = require("node:util");
     var kHeadersMap = /* @__PURE__ */ Symbol("headers map");
     var kHeadersSortedMap = /* @__PURE__ */ Symbol("headers map sorted");
-    function isHTTPWhiteSpaceCharCode(code) {
-      return code === 10 || code === 13 || code === 9 || code === 32;
+    function isHTTPWhiteSpaceCharCode(code2) {
+      return code2 === 10 || code2 === 13 || code2 === 9 || code2 === 32;
     }
     function headerValueNormalize(potentialValue) {
       let i = 0;
@@ -14690,11 +14690,11 @@ var require_progressevent = __commonJS({
 var require_encoding = __commonJS({
   "node_modules/undici/lib/web/fileapi/encoding.js"(exports2, module2) {
     "use strict";
-    function getEncoding(label) {
-      if (!label) {
+    function getEncoding(label2) {
+      if (!label2) {
         return "failure";
       }
-      switch (label.trim().toLowerCase()) {
+      switch (label2.trim().toLowerCase()) {
         case "unicode-1-1-utf-8":
         case "unicode11utf8":
         case "unicode20utf8":
@@ -16130,8 +16130,8 @@ var require_util6 = __commonJS({
     "use strict";
     function isCTLExcludingHtab(value) {
       for (let i = 0; i < value.length; ++i) {
-        const code = value.charCodeAt(i);
-        if (code >= 0 && code <= 8 || code >= 10 && code <= 31 || code === 127) {
+        const code2 = value.charCodeAt(i);
+        if (code2 >= 0 && code2 <= 8 || code2 >= 10 && code2 <= 31 || code2 === 127) {
           return true;
         }
       }
@@ -16139,26 +16139,26 @@ var require_util6 = __commonJS({
     }
     function validateCookieName(name) {
       for (let i = 0; i < name.length; ++i) {
-        const code = name.charCodeAt(i);
-        if (code < 33 || // exclude CTLs (0-31), SP and HT
-        code > 126 || // exclude non-ascii and DEL
-        code === 34 || // "
-        code === 40 || // (
-        code === 41 || // )
-        code === 60 || // <
-        code === 62 || // >
-        code === 64 || // @
-        code === 44 || // ,
-        code === 59 || // ;
-        code === 58 || // :
-        code === 92 || // \
-        code === 47 || // /
-        code === 91 || // [
-        code === 93 || // ]
-        code === 63 || // ?
-        code === 61 || // =
-        code === 123 || // {
-        code === 125) {
+        const code2 = name.charCodeAt(i);
+        if (code2 < 33 || // exclude CTLs (0-31), SP and HT
+        code2 > 126 || // exclude non-ascii and DEL
+        code2 === 34 || // "
+        code2 === 40 || // (
+        code2 === 41 || // )
+        code2 === 60 || // <
+        code2 === 62 || // >
+        code2 === 64 || // @
+        code2 === 44 || // ,
+        code2 === 59 || // ;
+        code2 === 58 || // :
+        code2 === 92 || // \
+        code2 === 47 || // /
+        code2 === 91 || // [
+        code2 === 93 || // ]
+        code2 === 63 || // ?
+        code2 === 61 || // =
+        code2 === 123 || // {
+        code2 === 125) {
           throw new Error("Invalid cookie name");
         }
       }
@@ -16174,31 +16174,31 @@ var require_util6 = __commonJS({
         ++i;
       }
       while (i < len) {
-        const code = value.charCodeAt(i++);
-        if (code < 33 || // exclude CTLs (0-31)
-        code > 126 || // non-ascii and DEL (127)
-        code === 34 || // "
-        code === 44 || // ,
-        code === 59 || // ;
-        code === 92) {
+        const code2 = value.charCodeAt(i++);
+        if (code2 < 33 || // exclude CTLs (0-31)
+        code2 > 126 || // non-ascii and DEL (127)
+        code2 === 34 || // "
+        code2 === 44 || // ,
+        code2 === 59 || // ;
+        code2 === 92) {
           throw new Error("Invalid cookie value");
         }
       }
     }
     function validateCookiePath(path) {
       for (let i = 0; i < path.length; ++i) {
-        const code = path.charCodeAt(i);
-        if (code < 32 || // exclude CTLs (0-31)
-        code > 126 || // exclude DEL and non-ascii
-        code === 59) {
+        const code2 = path.charCodeAt(i);
+        if (code2 < 32 || // exclude CTLs (0-31)
+        code2 > 126 || // exclude DEL and non-ascii
+        code2 === 59) {
           throw new Error("Invalid cookie path");
         }
       }
     }
-    function isLetterOrDigit(code) {
-      return code >= 48 && code <= 57 || // 0-9
-      code >= 65 && code <= 90 || // A-Z
-      code >= 97 && code <= 122;
+    function isLetterOrDigit(code2) {
+      return code2 >= 48 && code2 <= 57 || // 0-9
+      code2 >= 65 && code2 <= 90 || // A-Z
+      code2 >= 97 && code2 <= 122;
     }
     function validateCookieDomain(domain2) {
       if (domain2 === " ") {
@@ -16209,8 +16209,8 @@ var require_util6 = __commonJS({
       }
       let labelLength = 0;
       for (let i = 0; i < domain2.length; ++i) {
-        const code = domain2.charCodeAt(i);
-        if (code === 46) {
+        const code2 = domain2.charCodeAt(i);
+        if (code2 === 46) {
           if (labelLength === 0) {
             throw new Error("Invalid cookie domain");
           }
@@ -16220,10 +16220,10 @@ var require_util6 = __commonJS({
           labelLength = 0;
           continue;
         }
-        if (labelLength === 0 && !isLetterOrDigit(code)) {
+        if (labelLength === 0 && !isLetterOrDigit(code2)) {
           throw new Error("Invalid cookie domain");
         }
-        if (!isLetterOrDigit(code) && code !== 45) {
+        if (!isLetterOrDigit(code2) && code2 !== 45) {
           throw new Error("Invalid cookie domain");
         }
         if (++labelLength > 63) {
@@ -16997,37 +16997,37 @@ var require_util7 = __commonJS({
         return false;
       }
       for (let i = 0; i < protocol.length; ++i) {
-        const code = protocol.charCodeAt(i);
-        if (code < 33 || // CTL, contains SP (0x20) and HT (0x09)
-        code > 126 || code === 34 || // "
-        code === 40 || // (
-        code === 41 || // )
-        code === 44 || // ,
-        code === 47 || // /
-        code === 58 || // :
-        code === 59 || // ;
-        code === 60 || // <
-        code === 61 || // =
-        code === 62 || // >
-        code === 63 || // ?
-        code === 64 || // @
-        code === 91 || // [
-        code === 92 || // \
-        code === 93 || // ]
-        code === 123 || // {
-        code === 125) {
+        const code2 = protocol.charCodeAt(i);
+        if (code2 < 33 || // CTL, contains SP (0x20) and HT (0x09)
+        code2 > 126 || code2 === 34 || // "
+        code2 === 40 || // (
+        code2 === 41 || // )
+        code2 === 44 || // ,
+        code2 === 47 || // /
+        code2 === 58 || // :
+        code2 === 59 || // ;
+        code2 === 60 || // <
+        code2 === 61 || // =
+        code2 === 62 || // >
+        code2 === 63 || // ?
+        code2 === 64 || // @
+        code2 === 91 || // [
+        code2 === 92 || // \
+        code2 === 93 || // ]
+        code2 === 123 || // {
+        code2 === 125) {
           return false;
         }
       }
       return true;
     }
-    function isValidStatusCode(code) {
-      if (code >= 1e3 && code < 1015) {
-        return code !== 1004 && // reserved
-        code !== 1005 && // "MUST NOT be set as a status code"
-        code !== 1006;
+    function isValidStatusCode(code2) {
+      if (code2 >= 1e3 && code2 < 1015) {
+        return code2 !== 1004 && // reserved
+        code2 !== 1005 && // "MUST NOT be set as a status code"
+        code2 !== 1006;
       }
-      return code >= 3e3 && code <= 4999;
+      return code2 >= 3e3 && code2 <= 4999;
     }
     function failWebsocketConnection(ws, reason) {
       const { [kController]: controller, [kResponse]: response } = ws;
@@ -17308,7 +17308,7 @@ var require_connection = __commonJS({
       });
       return controller;
     }
-    function closeWebSocketConnection(ws, code, reason, reasonByteLength) {
+    function closeWebSocketConnection(ws, code2, reason, reasonByteLength) {
       if (isClosing(ws) || isClosed(ws)) {
       } else if (!isEstablished(ws)) {
         failWebsocketConnection(ws, "Connection was closed before it was established.");
@@ -17316,12 +17316,12 @@ var require_connection = __commonJS({
       } else if (ws[kSentClose] === sentCloseFrameState.NOT_SENT) {
         ws[kSentClose] = sentCloseFrameState.PROCESSING;
         const frame = new WebsocketFrameSend();
-        if (code !== void 0 && reason === void 0) {
+        if (code2 !== void 0 && reason === void 0) {
           frame.frameData = Buffer.allocUnsafe(2);
-          frame.frameData.writeUInt16BE(code, 0);
-        } else if (code !== void 0 && reason !== void 0) {
+          frame.frameData.writeUInt16BE(code2, 0);
+        } else if (code2 !== void 0 && reason !== void 0) {
           frame.frameData = Buffer.allocUnsafe(2 + reasonByteLength);
-          frame.frameData.writeUInt16BE(code, 0);
+          frame.frameData.writeUInt16BE(code2, 0);
           frame.frameData.write(reason, 2, "utf-8");
         } else {
           frame.frameData = emptyBuffer;
@@ -17346,25 +17346,25 @@ var require_connection = __commonJS({
       response.socket.off("close", onSocketClose);
       response.socket.off("error", onSocketError);
       const wasClean = ws[kSentClose] === sentCloseFrameState.SENT && ws[kReceivedClose];
-      let code = 1005;
+      let code2 = 1005;
       let reason = "";
       const result = ws[kByteParser].closingInfo;
       if (result && !result.error) {
-        code = result.code ?? 1005;
+        code2 = result.code ?? 1005;
         reason = result.reason;
       } else if (!ws[kReceivedClose]) {
-        code = 1006;
+        code2 = 1006;
       }
       ws[kReadyState] = states.CLOSED;
       fireEvent("close", ws, (type, init) => new CloseEvent(type, init), {
         wasClean,
-        code,
+        code: code2,
         reason
       });
       if (channels.close.hasSubscribers) {
         channels.close.publish({
           websocket: ws,
-          code,
+          code: code2,
           reason
         });
       }
@@ -17489,8 +17489,8 @@ var require_receiver = __commonJS({
     var { closeWebSocketConnection } = require_connection();
     var { PerMessageDeflate } = require_permessage_deflate();
     var { MessageSizeExceededError } = require_errors();
-    function failWebsocketConnectionWithCode(ws, code, reason) {
-      closeWebSocketConnection(ws, code, reason, Buffer.byteLength(reason));
+    function failWebsocketConnectionWithCode(ws, code2, reason) {
+      closeWebSocketConnection(ws, code2, reason, Buffer.byteLength(reason));
       failWebsocketConnection(ws, reason);
     }
     var ByteParser = class extends Writable {
@@ -17677,8 +17677,8 @@ var require_receiver = __commonJS({
                   this.#info.fin,
                   (error63, data) => {
                     if (error63) {
-                      const code = error63 instanceof MessageSizeExceededError ? 1009 : 1007;
-                      failWebsocketConnectionWithCode(this.ws, code, error63.message);
+                      const code2 = error63 instanceof MessageSizeExceededError ? 1009 : 1007;
+                      failWebsocketConnectionWithCode(this.ws, code2, error63.message);
                       return;
                     }
                     if (!this.writeFragments(data)) {
@@ -17764,11 +17764,11 @@ var require_receiver = __commonJS({
       }
       parseCloseBody(data) {
         assert2(data.length !== 1);
-        let code;
+        let code2;
         if (data.length >= 2) {
-          code = data.readUInt16BE(0);
+          code2 = data.readUInt16BE(0);
         }
-        if (code !== void 0 && !isValidStatusCode(code)) {
+        if (code2 !== void 0 && !isValidStatusCode(code2)) {
           return { code: 1002, reason: "Invalid status code", error: true };
         }
         let reason = data.subarray(2);
@@ -17780,7 +17780,7 @@ var require_receiver = __commonJS({
         } catch {
           return { code: 1007, reason: "Invalid UTF-8", error: true };
         }
-        return { code, reason, error: false };
+        return { code: code2, reason, error: false };
       }
       /**
        * Parses control frames.
@@ -17795,8 +17795,8 @@ var require_receiver = __commonJS({
           }
           this.#info.closeInfo = this.parseCloseBody(body);
           if (this.#info.closeInfo.error) {
-            const { code, reason } = this.#info.closeInfo;
-            closeWebSocketConnection(this.ws, code, reason, reason.length);
+            const { code: code2, reason } = this.#info.closeInfo;
+            closeWebSocketConnection(this.ws, code2, reason, reason.length);
             failWebsocketConnection(this.ws, reason);
             return false;
           }
@@ -18034,17 +18034,17 @@ var require_websocket = __commonJS({
        * @param {number|undefined} code
        * @param {string|undefined} reason
        */
-      close(code = void 0, reason = void 0) {
+      close(code2 = void 0, reason = void 0) {
         webidl.brandCheck(this, _WebSocket);
         const prefix = "WebSocket.close";
-        if (code !== void 0) {
-          code = webidl.converters["unsigned short"](code, prefix, "code", { clamp: true });
+        if (code2 !== void 0) {
+          code2 = webidl.converters["unsigned short"](code2, prefix, "code", { clamp: true });
         }
         if (reason !== void 0) {
           reason = webidl.converters.USVString(reason, prefix, "reason");
         }
-        if (code !== void 0) {
-          if (code !== 1e3 && (code < 3e3 || code > 4999)) {
+        if (code2 !== void 0) {
+          if (code2 !== 1e3 && (code2 < 3e3 || code2 > 4999)) {
             throw new DOMException("invalid code", "InvalidAccessError");
           }
         }
@@ -18058,7 +18058,7 @@ var require_websocket = __commonJS({
             );
           }
         }
-        closeWebSocketConnection(this, code, reason, reasonByteLength);
+        closeWebSocketConnection(this, code2, reason, reasonByteLength);
       }
       /**
        * @see https://websockets.spec.whatwg.org/#dom-websocket-send
@@ -18304,15 +18304,15 @@ var require_websocket = __commonJS({
     }
     function onParserError(err) {
       let message;
-      let code;
+      let code2;
       if (err instanceof CloseEvent) {
         message = err.reason;
-        code = err.code;
+        code2 = err.code;
       } else {
         message = err.message;
       }
       fireEvent("error", this, () => new ErrorEvent("error", { error: err, message }));
-      closeWebSocketConnection(this, code);
+      closeWebSocketConnection(this, code2);
     }
     module2.exports = {
       WebSocket
@@ -21113,8 +21113,8 @@ var require_stringifyString = __commonJS({
             case "u":
               {
                 str += json2.slice(start, i);
-                const code = json2.substr(i + 2, 4);
-                switch (code) {
+                const code2 = json2.substr(i + 2, 4);
+                switch (code2) {
                   case "0000":
                     str += "\\0";
                     break;
@@ -21140,8 +21140,8 @@ var require_stringifyString = __commonJS({
                     str += "\\P";
                     break;
                   default:
-                    if (code.substr(0, 2) === "00")
-                      str += "\\x" + code.substr(2);
+                    if (code2.substr(0, 2) === "00")
+                      str += "\\x" + code2.substr(2);
                     else
                       str += json2.substr(i, 6);
                 }
@@ -23640,22 +23640,22 @@ var require_errors2 = __commonJS({
   "node_modules/yaml/dist/errors.js"(exports2) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name, pos, code, message) {
+      constructor(name, pos, code2, message) {
         super();
         this.name = name;
-        this.code = code;
+        this.code = code2;
         this.message = message;
         this.pos = pos;
       }
     };
     var YAMLParseError = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLParseError", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLParseError", pos, code2, message);
       }
     };
     var YAMLWarning = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLWarning", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLWarning", pos, code2, message);
       }
     };
     var prettifyError2 = (src, lc) => (error63) => {
@@ -24564,7 +24564,7 @@ var require_resolve_flow_scalar = __commonJS({
       const { offset, type, source, end } = scalar;
       let _type;
       let value;
-      const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
+      const _onError = (rel, code2, msg) => onError(offset + rel, code2, msg);
       switch (type) {
         case "scalar":
           _type = Scalar.Scalar.PLAIN;
@@ -24762,9 +24762,9 @@ var require_resolve_flow_scalar = __commonJS({
     function parseCharCode(source, offset, length, onError) {
       const cc = source.substr(offset, length);
       const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
-      const code = ok ? parseInt(cc, 16) : NaN;
+      const code2 = ok ? parseInt(cc, 16) : NaN;
       try {
-        return String.fromCodePoint(code);
+        return String.fromCodePoint(code2);
       } catch {
         const raw = source.substr(offset - 2, length + 2);
         onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
@@ -25086,12 +25086,12 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code, message, warning) => {
+        this.onError = (source, code2, message, warning) => {
           const pos = getErrorPos(source);
           if (warning)
-            this.warnings.push(new errors.YAMLWarning(pos, code, message));
+            this.warnings.push(new errors.YAMLWarning(pos, code2, message));
           else
-            this.errors.push(new errors.YAMLParseError(pos, code, message));
+            this.errors.push(new errors.YAMLParseError(pos, code2, message));
         };
         this.directives = new directives.Directives({ version: options.version || "1.2" });
         this.options = options;
@@ -25253,12 +25253,12 @@ var require_cst_scalar = __commonJS({
     var stringifyString = require_stringifyString();
     function resolveAsScalar(token, strict = true, onError) {
       if (token) {
-        const _onError = (pos, code, message) => {
+        const _onError = (pos, code2, message) => {
           const offset = typeof pos === "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
           if (onError)
-            onError(offset, code, message);
+            onError(offset, code2, message);
           else
-            throw new errors.YAMLParseError([offset, offset + 1], code, message);
+            throw new errors.YAMLParseError([offset, offset + 1], code2, message);
         };
         switch (token.type) {
           case "scalar":
@@ -27580,9 +27580,9 @@ var Summary = class {
    *
    * @returns {Summary} summary instance
    */
-  addCodeBlock(code, lang) {
+  addCodeBlock(code2, lang) {
     const attrs = Object.assign({}, lang && { lang });
-    const element = this.wrap("pre", this.wrap("code", code), attrs);
+    const element = this.wrap("pre", this.wrap("code", code2), attrs);
     return this.addRaw(element).addEOL();
   }
   /**
@@ -27630,8 +27630,8 @@ var Summary = class {
    *
    * @returns {Summary} summary instance
    */
-  addDetails(label, content) {
-    const element = this.wrap("details", this.wrap("summary", label) + content);
+  addDetails(label2, content) {
+    const element = this.wrap("details", this.wrap("summary", label2) + content);
     return this.addRaw(element).addEOL();
   }
   /**
@@ -28326,20 +28326,20 @@ CHAR_MAP[HTAB] |= OWS;
 CHAR_MAP[SP] |= OWS;
 CHAR_MAP[SEMI] |= SEMI_FLAG;
 CHAR_MAP[COMMA] |= COMMA_FLAG;
-for (let code = 128; code <= 255; code++) {
-  CHAR_MAP[code] |= LOWER_CASE;
+for (let code2 = 128; code2 <= 255; code2++) {
+  CHAR_MAP[code2] |= LOWER_CASE;
 }
 for (const char of "!#$%&'*+-.^_`|~") {
   CHAR_MAP[char.charCodeAt(0)] |= TOKEN_FLAG;
 }
-for (let code = 48; code <= 57; code++) {
-  CHAR_MAP[code] |= TOKEN_FLAG;
+for (let code2 = 48; code2 <= 57; code2++) {
+  CHAR_MAP[code2] |= TOKEN_FLAG;
 }
-for (let code = 65; code <= 90; code++) {
-  CHAR_MAP[code] |= LOWER_CASE | TOKEN_FLAG;
+for (let code2 = 65; code2 <= 90; code2++) {
+  CHAR_MAP[code2] |= LOWER_CASE | TOKEN_FLAG;
 }
-for (let code = 97; code <= 122; code++) {
-  CHAR_MAP[code] |= TOKEN_FLAG;
+for (let code2 = 97; code2 <= 122; code2++) {
+  CHAR_MAP[code2] |= TOKEN_FLAG;
 }
 var NullObject = /* @__PURE__ */ (() => {
   const C = function() {
@@ -28359,8 +28359,8 @@ function parse2(header, options) {
   let whitespace = -1;
   let stop = options?.parameters === false ? COMMA_FLAG : 0;
   while (index < len) {
-    const code = header.charCodeAt(index);
-    const flags = CHAR_MAP[code];
+    const code2 = header.charCodeAt(index);
+    const flags = CHAR_MAP[code2];
     if ((flags & stopFlags) !== 0) {
       stop |= flags & COMMA_FLAG;
       break;
@@ -28371,7 +28371,7 @@ function parse2(header, options) {
     } else {
       whitespace = -1;
     }
-    typeFlags |= code & NON_ASCII | flags;
+    typeFlags |= code2 & NON_ASCII | flags;
     index++;
   }
   const valueEnd = whitespace === -1 ? index : whitespace;
@@ -28393,14 +28393,14 @@ function parseParameters(header, type, index, len, stopFlags) {
     let keyFlags = 0;
     let keyWhitespace = -1;
     while (index < len) {
-      const code = header.charCodeAt(index);
-      const flags = CHAR_MAP[code];
+      const code2 = header.charCodeAt(index);
+      const flags = CHAR_MAP[code2];
       if ((flags & stopFlags) !== 0) {
         if ((flags & COMMA_FLAG) !== 0)
           break parameter;
         continue parameter;
       }
-      if (code === EQ) {
+      if (code2 === EQ) {
         const keyEnd = keyWhitespace === -1 ? index : keyWhitespace;
         const value = header.slice(keyStart, keyEnd);
         const key = (keyFlags & CASE_FLAGS) === 0 ? value : value.toLowerCase();
@@ -28412,16 +28412,16 @@ function parseParameters(header, type, index, len, stopFlags) {
           const quotedStart = ++index;
           let escaped = false;
           while (index < len) {
-            const code2 = header.charCodeAt(index);
-            if (code2 === DQUOTE) {
+            const code3 = header.charCodeAt(index);
+            if (code3 === DQUOTE) {
               if (parameters[key] === void 0) {
                 parameters[key] = escaped ? unescapeQuotedPairs(header, quotedStart, index) : header.slice(quotedStart, index);
               }
               index++;
               let stop2 = 0;
               while (index < len) {
-                const code3 = header.charCodeAt(index);
-                const flags2 = CHAR_MAP[code3];
+                const code4 = header.charCodeAt(index);
+                const flags2 = CHAR_MAP[code4];
                 if ((flags2 & stopFlags) !== 0) {
                   stop2 = flags2 & COMMA_FLAG;
                   break;
@@ -28432,7 +28432,7 @@ function parseParameters(header, type, index, len, stopFlags) {
                 break parameter;
               continue parameter;
             }
-            if (code2 === BSLASH && index + 1 < len) {
+            if (code3 === BSLASH && index + 1 < len) {
               escaped = true;
               index += 2;
               continue;
@@ -28445,8 +28445,8 @@ function parseParameters(header, type, index, len, stopFlags) {
         let stop = 0;
         let valueWhitespace = -1;
         while (index < len) {
-          const code2 = header.charCodeAt(index);
-          const flags2 = CHAR_MAP[code2];
+          const code3 = header.charCodeAt(index);
+          const flags2 = CHAR_MAP[code3];
           if ((flags2 & stopFlags) !== 0) {
             stop = flags2 & COMMA_FLAG;
             break;
@@ -28473,7 +28473,7 @@ function parseParameters(header, type, index, len, stopFlags) {
       } else {
         keyWhitespace = -1;
       }
-      keyFlags |= code & NON_ASCII | flags;
+      keyFlags |= code2 & NON_ASCII | flags;
       index++;
     }
   }
@@ -31962,6 +31962,8 @@ function describe(a) {
       return `remove label "${a.label}" from #${a.issue}`;
     case "status":
       return `set status ${a.context} = ${a.state} on ${a.sha.slice(0, 7)}: ${a.description}`;
+    case "requestReview":
+      return `request review from @${a.login} on #${a.issue}`;
   }
 }
 async function execute(actions, mode, writer, report) {
@@ -31990,6 +31992,9 @@ async function execute(actions, mode, writer, report) {
         break;
       case "status":
         await writer.setStatus(a.sha, a.state, a.description, a.context);
+        break;
+      case "requestReview":
+        await writer.requestReviewers(a.issue, [a.login]);
         break;
       case "assign": {
         const assignees = await writer.assign(a.issue, a.login);
@@ -35108,12 +35113,12 @@ function isIso7064Mod97(iban3) {
   let remainder = 0;
   const len = iban3.length;
   for (let i = 4; i < len; i++) {
-    const code = iban3.charCodeAt(i);
-    remainder = (code >= 65 ? remainder * 100 + (code - 55) : remainder * 10 + (code - 48)) % 97;
+    const code2 = iban3.charCodeAt(i);
+    remainder = (code2 >= 65 ? remainder * 100 + (code2 - 55) : remainder * 10 + (code2 - 48)) % 97;
   }
   for (let i = 0; i < 4; i++) {
-    const code = iban3.charCodeAt(i);
-    remainder = (code >= 65 ? remainder * 100 + (code - 55) : remainder * 10 + (code - 48)) % 97;
+    const code2 = iban3.charCodeAt(i);
+    remainder = (code2 >= 65 ? remainder * 100 + (code2 - 55) : remainder * 10 + (code2 - 48)) % 97;
   }
   return remainder === 1;
 }
@@ -45059,12 +45064,12 @@ function compileFn(schema, options) {
   doc.write(outputAccessor === null ? `return true;` : `return ${outputAccessor};`);
   const constantNames = ["INVALID", ...ctx.constants.keys()];
   const constantValues = [INVALID, ...ctx.constants.values()];
-  const code = doc.content.join("\n");
+  const code2 = doc.content.join("\n");
   const fullCode = options?.debug ? constantNames.length > 0 ? `// Constants: ${constantNames.join(", ")}
-${code}` : code : "";
+${code2}` : code2 : "";
   const F = Function;
   const factoryCode = `return (input) => {
-${code}
+${code2}
 }`;
   let fn;
   try {
@@ -45228,9 +45233,9 @@ function codePointLengthVar(doc, ctx, accessor, inDoubt) {
   doc.write(`const ${v} = typeof ${accessor} === "string" && ${inDoubt} ? ${cpLen}(${accessor}) : ${accessor}.length;`);
   return v;
 }
-function numericOperand(value, label) {
+function numericOperand(value, label2) {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new ZodCompileUnsupportedError(`${label} bound of type ${typeof value}`);
+    throw new ZodCompileUnsupportedError(`${label2} bound of type ${typeof value}`);
   }
   return `${value}`;
 }
@@ -51725,30 +51730,153 @@ function date4(params) {
 }
 
 // src/messages.ts
+var code = (text) => `\`${text.replace(/[`|\s]+/g, " ")}\``;
 var list = (nums) => nums.map((n) => `#${n}`).join(", ");
+var shellQuote = (value) => `'${value.replaceAll("'", `'"'"'`)}'`;
 var messages = {
-  assigned: (user) => `@${user}, this issue is now assigned to you. Comment \`/release\` if you can't continue, that's completely fine.`,
+  missingDefaultBranch: "GitHub did not return the repository's default branch.",
+  missingPullCursor: "GitHub did not return a new cursor for the next page of pull requests.",
+  conflict: (repositoryUrl, baseRefName) => [
+    "This pull request has merge conflicts. Please rebase your branch on the latest base branch.",
+    "",
+    "With your pull request branch checked out and your changes committed, run in Bash:",
+    "",
+    "```bash",
+    `git fetch ${shellQuote(repositoryUrl)} ${shellQuote("refs/heads/" + baseRefName)} && git rebase FETCH_HEAD`,
+    "```",
+    "",
+    "If Git stops, resolve the conflicts, stage the resolved files with `git add`, and run `git rebase --continue` until the rebase finishes.",
+    "",
+    "Once it succeeds, push to your fork (assuming `origin` points to it):",
+    "",
+    "```bash",
+    "git push --force-with-lease origin HEAD",
+    "```"
+  ].join("\n"),
+  help: () => "Use `/take` to claim this issue or `/release` to give it back. Put one command on its own line.",
+  assigned: (user, welcomeMessage) => `@${user}, this issue is now assigned to you. Comment \`/release\` if you can't continue, that's completely fine.` + (welcomeMessage ? `
+
+${welcomeMessage}` : ""),
   released: (user) => `@${user}, you've been unassigned. Thanks for letting us know! Someone else can now comment \`/take\`.`,
   alreadyYours: (user) => `@${user}, this issue is already assigned to you.`,
-  takenBy: (user, assignees) => `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. Please pick another open issue.`,
+  takenBy: (user, assignees, owner, repo) => `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. [Pick another open issue](https://github.com/${owner}/${repo}/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee).`,
   closed: (user) => `@${user}, this issue is closed, so it can't be taken.`,
-  isPullRequest: (user) => `@${user}, \`/take\` works on issues, not pull requests.`,
+  isPullRequest: (user) => `@${user}, these commands work on issues, not pull requests.`,
   blocked: (user, labels) => `@${user}, issues labelled ${labels.map((l) => `\`${l}\``).join(", ")} can't be claimed with \`/take\`.`,
+  requiredLabels: (user, labels) => `@${user}, please pick an open issue with at least one of these labels: ${labels.map((l) => `\`${l}\``).join(", ")}.`,
   limit: (user, max, held) => `@${user}, you already have ${held.length} open assigned issue${held.length === 1 ? "" : "s"} here (${list(held)}), and the limit is ${max}. Finish one, or comment \`/release\` on it, then try again.`,
   notAssigned: (user) => `@${user}, this issue isn't assigned to you, so there's nothing to release.`,
   bothCommands: (user) => `@${user}, that comment has both \`/take\` and \`/release\`. Please post just one.`,
+  severalReleases: (user) => `@${user}, that comment has more than one \`/release\`. Please post one per comment.`,
+  releaseOthersRefused: (user) => `@${user}, only maintainers can release someone else's claim. To give back your own, comment \`/release\` without a name.`,
+  // In backticks: this person has nothing to do with the issue, so don't notify them.
+  targetNotAssigned: (user, target) => `@${user}, this issue isn't assigned to \`${target}\`, so there's nothing to release.`,
+  releasedByMaintainer: (maintainer, user) => `@${user}, @${maintainer} has unassigned you from this issue so someone else can comment \`/take\`. Still working on it? Just say so here.`,
+  commandNotAlone: (user, command) => `@${user}, \`/${command}\` only works when it is alone on its line.`,
+  staleReminder: (user, remindDays, releaseDays) => {
+    const base = `@${user}, checking in \u2014 there hasn't been an update or linked pull request on this issue in ${remindDays} day${remindDays === 1 ? "" : "s"}. Are you still working on it? Reply here to keep it, or comment \`/release\` if you can't continue.`;
+    if (releaseDays === 0) return base;
+    const grace = releaseDays - remindDays;
+    return `${base} Without an update, it will be released automatically in ${grace} day${grace === 1 ? "" : "s"}.`;
+  },
+  staleReleased: (user, releaseDays) => `@${user}, since there hasn't been an update after the reminder (${releaseDays} day${releaseDays === 1 ? "" : "s"} total), you've been unassigned so someone else can comment \`/take\`. Still working on it? Feel free to re-claim anytime.`,
+  thanksFirstMerge: (user) => `@${user}, your first pull request here is merged. Thank you, and welcome! We hope to see you again.`,
+  needsInfo: () => "Thanks for opening this issue! There isn't much to go on yet. Could you edit the description to say what happened, what you expected, and how to reproduce it? The `needs-info` label comes off once you do.",
   // Pull request checks
   checksHeading: "### RepoHerd checks",
   checksAllPassed: (user) => `@${user}, everything looks good. A maintainer will review your pull request soon. Thank you!`,
   checksSomeFailed: (user) => `@${user}, thanks for the pull request! Please fix the items marked \u274C below. This comment updates itself when you push or edit the description.`,
   checksStatusPassed: "All RepoHerd checks passed",
+  checksStatusSkippedBot: "Not checked: opened by a bot",
+  checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
   checksStatusFailed: (failed) => `Failing: ${failed.join(", ")}`,
+  allSignedOff: () => "All non-merge commits are signed off.",
+  missingSignOff: (ids) => `Missing sign-off on ${ids.join(", ")}. Use \`git rebase --signoff\` to add a \`Signed-off-by: Name <email>\` line to each commit.`,
+  openPrCount: (count, max) => `Open pull requests: ${count} of ${max} allowed.`,
+  tooManyOpenPrs: (numbers, max) => `Your open pull requests (${list(numbers)}) exceed the limit of ${max}. Please finish one first.`,
+  titleLengthOk: () => "Title looks good.",
+  titleTooShort: (min) => `Please describe the change in a title of at least ${min} character${min === 1 ? "" : "s"}.`,
   linkedIssueFound: (issues) => `Closes ${list(issues)}.`,
-  linkedIssueMissing: () => "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description."
+  linkedIssueMissing: () => "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
+  sourceBranchOk: () => "Source branch looks good.",
+  sourceBranchBlocked: (branch) => `Please don't open pull requests from your fork's \`${branch}\` branch. Move your changes to a new branch (\`git checkout -b my-change\`), push it, and open a new pull request.`,
+  duplicatePrNone: () => "No other open pull request closes the same issue.",
+  duplicatePrFound: (others) => `Already being worked on in ${others.map((o) => `#${o.number} by @${o.author}`).join(", ")}. Talk to each other in the linked issue and agree on one pull request, then close the other.`,
+  authorAssignedNoIssues: () => "No linked issues to check.",
+  authorAssignedOk: (issues) => `The author is assigned to ${list(issues)}.`,
+  authorAssignedMissing: (issues) => `The author is not assigned to ${list(issues)}. Comment \`/take\` on each issue first, or ask the current assignee.`,
+  templateFilledOk: () => "All required pull request template sections are filled.",
+  templateSectionsMissing: (sections) => `Add content to these missing or empty sections in the pull request description: ${sections.map((section) => `\`${section}\``).join(", ")}.`,
+  maxChangedLinesOk: (changed, max) => `${changed} changed lines (limit: ${max}).`,
+  maxChangedLinesTooMany: (changed, max) => `This pull request changes ${changed} lines, over the limit of ${max}. Please split it into smaller pull requests.`,
+  targetBranchOk: (branch) => `Targets \`${branch}\`.`,
+  targetBranchWrong: (allowed) => `Target branch must be ${allowed.map((b) => `\`${b}\``).join(", ")}. Click Edit next to the title, then choose the base branch.`,
+  blockedFilesOk: () => "No blocked files changed.",
+  blockedFilesFound: (files) => {
+    const shown = files.slice(0, 5).map(code).join(", ");
+    const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
+    return `Blocked files changed: ${shown}${remaining}. To undo a change, run \`git checkout <base branch> -- <file>\`, or delete the file if it is new. Then commit and push.`;
+  }
 };
 
 // src/checks/types.ts
 var defineCheck = (check2) => check2;
+
+// src/checks/duplicate-pr.ts
+var duplicatePr = defineCheck({
+  id: "duplicate_pr",
+  title: "Duplicate pull request",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false)
+  }),
+  async run(pr, _config, reader) {
+    const issues = await reader.linkedIssues(pr.number);
+    const found = (await Promise.all(issues.map((n) => reader.openPullRequestsClosing(n)))).flat();
+    const others = new Map(found.filter((o) => o.number !== pr.number).map((o) => [o.number, o]));
+    return others.size === 0 ? { passed: true, message: messages.duplicatePrNone() } : { passed: false, message: messages.duplicatePrFound([...others.values()]) };
+  }
+});
+
+// src/checks/author-assigned.ts
+var authorAssigned = defineCheck({
+  id: "author_assigned",
+  title: "Author assigned",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false)
+  }),
+  async run(pr, _config, reader) {
+    const issues = await reader.linkedIssues(pr.number);
+    if (issues.length === 0) return { passed: true, message: messages.authorAssignedNoIssues() };
+    const author = pr.author.toLowerCase();
+    const missing = [];
+    for (const number4 of issues) {
+      const issue3 = await reader.issue(number4);
+      if (!issue3.assignees.some((login) => login.toLowerCase() === author)) missing.push(number4);
+    }
+    return missing.length === 0 ? { passed: true, message: messages.authorAssignedOk(issues) } : { passed: false, message: messages.authorAssignedMissing(missing) };
+  }
+});
+
+// src/checks/blocked-files.ts
+var blockedFiles = defineCheck({
+  id: "blocked_files",
+  title: "Blocked files",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    paths: external_exports.array(external_exports.string().min(1)).default([])
+  }),
+  async run(pr, config2, reader) {
+    const files = await reader.changedFiles(pr.number);
+    const matches = [
+      ...new Set(
+        files.filter(
+          (file2) => config2.paths.some((path) => path.endsWith("/") ? file2.startsWith(path) : file2 === path)
+        )
+      )
+    ];
+    return matches.length === 0 ? { passed: true, message: messages.blockedFilesOk() } : { passed: false, message: messages.blockedFilesFound(matches) };
+  }
+});
 
 // src/checks/linked-issue.ts
 var linkedIssue = defineCheck({
@@ -51763,14 +51891,198 @@ var linkedIssue = defineCheck({
   }
 });
 
+// src/checks/signed-off.ts
+var signOff = /^Signed-off-by:[ \t]+[^\s<>]+(?:[ \t]+[^\s<>]+)*[ \t]+<[^<>\s@]+@[^<>\s@]+>[ \t]*$/im;
+var signedOff = defineCheck({
+  id: "signed_off",
+  title: "Commit sign-off",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false)
+  }),
+  async run(pr, _config, reader) {
+    const commits = await reader.pullRequestCommits(pr.number);
+    const missing = commits.filter((c) => !c.isMerge && !signOff.test(c.message)).map((c) => c.sha.slice(0, 7));
+    return missing.length === 0 ? { passed: true, message: messages.allSignedOff() } : { passed: false, message: messages.missingSignOff(missing) };
+  }
+});
+
+// src/checks/max-open-prs.ts
+var maxOpenPrs = defineCheck({
+  id: "max_open_prs",
+  title: "Open pull requests",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    max: external_exports.number().int().min(1).max(50).default(3)
+  }),
+  async run(pr, { max }, reader) {
+    const open3 = await reader.openPullRequestsBy(pr.author);
+    const numbers = open3.includes(pr.number) ? open3 : [...open3, pr.number];
+    return numbers.length <= max ? { passed: true, message: messages.openPrCount(numbers.length, max) } : { passed: false, message: messages.tooManyOpenPrs(numbers, max) };
+  }
+});
+
+// src/checks/source-branch.ts
+var sourceBranch = defineCheck({
+  id: "source_branch",
+  title: "Source branch",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    blocked: external_exports.array(external_exports.string()).default(["main", "master"])
+  }),
+  async run(pr, config2) {
+    if (pr.fromFork && config2.blocked.includes(pr.headBranch)) {
+      return { passed: false, message: messages.sourceBranchBlocked(pr.headBranch) };
+    }
+    return { passed: true, message: messages.sourceBranchOk() };
+  }
+});
+
+// src/checks/template-filled.ts
+var normalize = (text) => text.trim().toLowerCase();
+function filledSections(body) {
+  const filled = /* @__PURE__ */ new Set();
+  let section;
+  let fence;
+  const visible = body.replace(
+    /(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)|<!--[\s\S]*?(?:-->|$)/g,
+    (match) => match.startsWith("`") ? match : match.replace(/[^\r\n]/g, "")
+  );
+  for (const line of visible.split(/\r?\n/)) {
+    const marker2 = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$/.exec(line);
+    const delimiter = marker2?.[1];
+    if (fence) {
+      if (delimiter && delimiter[0] === fence[0] && delimiter.length >= fence.length && !marker2?.[2]?.trim()) {
+        fence = void 0;
+      }
+    } else if (delimiter) {
+      fence = delimiter;
+    } else {
+      const heading = /^ {0,3}#{1,6}(?:[ \t]+|$)(.*)$/.exec(line);
+      if (heading) {
+        section = normalize((heading[1] ?? "").replace(/(?:^|[ \t]+)#+[ \t]*$/, ""));
+        continue;
+      }
+    }
+    if (section !== void 0 && line.trim()) filled.add(section);
+  }
+  return filled;
+}
+var templateFilled = defineCheck({
+  id: "template_filled",
+  title: "Template filled",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    required_sections: external_exports.array(external_exports.string().trim().min(1)).default([])
+  }),
+  async run(pr, config2) {
+    const filled = filledSections(pr.body);
+    const missing = config2.required_sections.filter((section) => !filled.has(normalize(section)));
+    return missing.length === 0 ? { passed: true, message: messages.templateFilledOk() } : { passed: false, message: messages.templateSectionsMissing(missing) };
+  }
+});
+
+// src/checks/max-changed-lines.ts
+var maxChangedLines = defineCheck({
+  id: "max_changed_lines",
+  title: "Max changed lines",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    max: external_exports.number().int().min(1).default(500)
+  }),
+  async run(pr, config2) {
+    return pr.changedLines <= config2.max ? { passed: true, message: messages.maxChangedLinesOk(pr.changedLines, config2.max) } : { passed: false, message: messages.maxChangedLinesTooMany(pr.changedLines, config2.max) };
+  }
+});
+
+// src/checks/target-branch.ts
+var targetBranch = defineCheck({
+  id: "target_branch",
+  title: "Target branch",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    allowed: external_exports.array(external_exports.string().min(1)).min(1).default(["main"])
+  }),
+  async run(pr, config2) {
+    return config2.allowed.includes(pr.baseBranch) ? { passed: true, message: messages.targetBranchOk(pr.baseBranch) } : { passed: false, message: messages.targetBranchWrong(config2.allowed) };
+  }
+});
+
+// src/checks/title-length.ts
+var titleLength = defineCheck({
+  id: "title_length",
+  title: "Title length",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    min_length: external_exports.number().int().min(1).default(10)
+  }),
+  async run(pr, config2) {
+    return pr.title.trim().length >= config2.min_length ? { passed: true, message: messages.titleLengthOk() } : { passed: false, message: messages.titleTooShort(config2.min_length) };
+  }
+});
+
 // src/checks/index.ts
-var CHECKS = [linkedIssue];
+var CHECKS = [
+  linkedIssue,
+  signedOff,
+  maxOpenPrs,
+  sourceBranch,
+  duplicatePr,
+  authorAssigned,
+  templateFilled,
+  maxChangedLines,
+  targetBranch,
+  blockedFiles,
+  titleLength
+];
+
+// src/presets/swoc.ts
+var swoc = {
+  claims: {
+    required_labels: ["SWoC27"]
+  },
+  checks: {
+    author_assigned: { enabled: true },
+    duplicate_pr: { enabled: true }
+  }
+};
+
+// src/presets/index.ts
+var PRESET_NAMES = ["swoc"];
+var PRESETS = {
+  swoc
+};
+function isPlainObject4(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function mergePreset(defaults2, overrides) {
+  const out = { ...defaults2 };
+  for (const [key, value] of Object.entries(overrides)) {
+    const base = out[key];
+    if (isPlainObject4(base) && isPlainObject4(value)) {
+      out[key] = mergePreset(base, value);
+    } else if (value !== void 0) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
 
 // src/config.ts
+var StaleClaimsSchema = external_exports.strictObject({
+  enabled: external_exports.boolean().default(false),
+  remind_after_days: external_exports.number().int().min(1).default(7),
+  release_after_days: external_exports.number().int().min(0).default(14)
+}).refine((stale) => stale.release_after_days === 0 || stale.release_after_days > stale.remind_after_days, {
+  message: "release_after_days must be 0 or greater than remind_after_days",
+  path: ["release_after_days"]
+});
 var ClaimsSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(true),
   max_per_user: external_exports.number().int().min(1).max(50).default(2),
-  blocked_labels: external_exports.array(external_exports.string()).default([])
+  blocked_labels: external_exports.array(external_exports.string()).default([]),
+  welcome_message: external_exports.string().max(500).optional(),
+  required_labels: external_exports.array(external_exports.string()).default([]),
+  stale: StaleClaimsSchema.prefault({})
 });
 var ChecksSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(true),
@@ -51779,18 +52091,62 @@ var ChecksSchema = external_exports.strictObject({
   ...Object.fromEntries(CHECKS.map((c) => [c.id, c.config.prefault({})]))
 });
 var PrSizeSchema = external_exports.strictObject({
+  enabled: external_exports.boolean().default(false),
+  small_max: external_exports.number().int().min(1).default(50),
+  medium_max: external_exports.number().int().min(1).default(250),
+  // Files or folders (ending with "/") whose lines don't count.
+  ignore: external_exports.array(external_exports.string().min(1)).default([])
+}).refine((config2) => config2.small_max < config2.medium_max, {
+  message: "small_max must be less than medium_max",
+  path: ["small_max"]
+});
+var ConflictsSchema = external_exports.strictObject({
+  enabled: external_exports.boolean().default(false)
+});
+var ThankFirstMergeSchema = external_exports.strictObject({
+  enabled: external_exports.boolean().default(false)
+});
+var NeedsInfoSchema = external_exports.strictObject({
+  enabled: external_exports.boolean().default(false),
+  min_length: external_exports.int().positive().default(30)
+});
+var KindLabelsSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(false)
 });
 var ConfigSchema = external_exports.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: external_exports.enum(["off", "shadow", "active"]).default("shadow"),
+  program: external_exports.enum(PRESET_NAMES).optional(),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
-  pr_size: PrSizeSchema.prefault({})
+  pr_size: PrSizeSchema.prefault({}),
+  needs_info: NeedsInfoSchema.prefault({}),
+  thank_first_merge: ThankFirstMergeSchema.prefault({}),
+  kind_labels: KindLabelsSchema.prefault({}),
+  reviewers: external_exports.array(external_exports.string()).default([]),
+  path_labels: external_exports.record(external_exports.string().min(1), external_exports.array(external_exports.string().min(1))).default({}),
+  conflicts: ConflictsSchema.prefault({})
 });
+async function loadConfig(event, path, reader) {
+  const ref = event.kind === "schedule" ? await reader.defaultBranch() : event.defaultBranch;
+  return parseConfig(await reader.readFile(path, ref));
+}
 function parseConfig(text) {
   const raw = text === null ? {} : (0, import_yaml.parse)(text) ?? {};
-  const result = ConfigSchema.safeParse(raw);
+  let candidate = raw;
+  if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && "program" in raw && raw.program !== void 0) {
+    const program = raw.program;
+    if (typeof program !== "string" || !(program in PRESETS)) {
+      throw new Error(
+        `Invalid repoherd config: program: unknown preset ${JSON.stringify(program)} (expected one of: ${PRESET_NAMES.join(", ")})`
+      );
+    }
+    candidate = mergePreset(
+      PRESETS[program],
+      raw
+    );
+  }
+  const result = ConfigSchema.safeParse(candidate);
   if (!result.success) {
     const problems = result.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
     throw new Error(`Invalid repoherd config: ${problems}`);
@@ -51802,6 +52158,7 @@ function parseConfig(text) {
 var PR_ACTIONS = ["opened", "edited", "synchronize", "reopened", "ready_for_review"];
 var MAINTAINER_ROLES = ["OWNER", "MEMBER", "COLLABORATOR"];
 function toEvent(ctx) {
+  if (ctx.eventName === "schedule") return { kind: "schedule", owner: ctx.repo.owner, repo: ctx.repo.repo };
   const base = {
     owner: ctx.repo.owner,
     repo: ctx.repo.repo,
@@ -51817,7 +52174,8 @@ function toEvent(ctx) {
       comment: {
         body: String(p.comment.body ?? ""),
         author: String(p.comment.user?.login ?? ""),
-        authorIsBot: p.comment.user?.type === "Bot"
+        authorIsBot: p.comment.user?.type === "Bot",
+        authorIsMaintainer: MAINTAINER_ROLES.includes(p.comment.author_association)
       }
     };
   }
@@ -51827,6 +52185,9 @@ function toEvent(ctx) {
     return {
       ...base,
       kind: "pull_request",
+      action: p.action,
+      requestedReviewers: (pr.requested_reviewers ?? []).map((r) => String(r.login ?? "")),
+      requestedTeams: (pr.requested_teams ?? []).map((t) => String(t.slug ?? t.name ?? "")),
       isDraft: Boolean(pr.draft),
       authorIsBot: pr.user?.type === "Bot",
       pr: {
@@ -51836,8 +52197,34 @@ function toEvent(ctx) {
         author: String(pr.user?.login ?? ""),
         authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
         headSha: String(pr.head?.sha ?? ""),
-        changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0)
+        headBranch: String(pr.head?.ref ?? ""),
+        fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
+        changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
+        baseBranch: String(pr.base?.ref ?? "")
       }
+    };
+  }
+  if (ctx.eventName === "issues" && (p.action === "opened" || p.action === "edited") && p.issue) {
+    const issue3 = p.issue;
+    return {
+      ...base,
+      kind: "issue",
+      action: p.action,
+      number: issue3.number,
+      body: String(issue3.body ?? ""),
+      authorIsBot: issue3.user?.type === "Bot",
+      authorIsMaintainer: MAINTAINER_ROLES.includes(issue3.author_association)
+    };
+  }
+  if (isPrEvent && p.action === "closed" && p.pull_request) {
+    const pr = p.pull_request;
+    return {
+      ...base,
+      kind: "pull_request_closed",
+      number: pr.number,
+      author: String(pr.user?.login ?? ""),
+      authorIsBot: pr.user?.type === "Bot",
+      merged: Boolean(pr.merged)
     };
   }
   return { ...base, kind: "unsupported", name: `${ctx.eventName}${p.action ? `.${p.action}` : ""}` };
@@ -51848,15 +52235,17 @@ var CHECKS_MARKER = "<!-- repoherd:checks -->";
 var STATUS_CONTEXT = "repoherd/checks";
 async function runChecks(event, config2, reader) {
   if (event.kind !== "pull_request" || !config2.checks.enabled) return [];
-  if (event.isDraft || event.authorIsBot) return [];
+  if (event.isDraft) return [];
   const { pr } = event;
-  if (config2.checks.skip_maintainers && pr.authorIsMaintainer) return [];
-  const ran = [];
-  for (const check2 of CHECKS) {
-    const checkConfig = config2.checks[check2.id];
-    if (checkConfig.enabled) ran.push({ check: check2, result: await check2.run(pr, checkConfig, reader) });
+  const configOf = (check2) => config2.checks[check2.id];
+  const enabled = CHECKS.filter((check2) => configOf(check2).enabled);
+  if (enabled.length === 0) return [];
+  const skipped = event.authorIsBot ? messages.checksStatusSkippedBot : config2.checks.skip_maintainers && pr.authorIsMaintainer ? messages.checksStatusSkippedMaintainer : null;
+  if (skipped !== null) {
+    return [{ type: "status", sha: pr.headSha, state: "success", description: skipped, context: STATUS_CONTEXT }];
   }
-  if (ran.length === 0) return [];
+  const ran = [];
+  for (const check2 of enabled) ran.push({ check: check2, result: await check2.run(pr, configOf(check2), reader) });
   const failed = ran.filter((r) => !r.result.passed).map((r) => r.check.title);
   const actions = [
     {
@@ -51890,20 +52279,114 @@ function renderSummary(author, ran) {
 }
 
 // src/commands.ts
-var COMMANDS = ["take", "release"];
-function parseCommands(body) {
-  const found = /* @__PURE__ */ new Set();
-  let inFence = false;
+var COMMANDS = ["take", "release", "help"];
+var ALIASES = {
+  assign: "take",
+  claim: "take",
+  unassign: "release",
+  unclaim: "release"
+};
+var RELEASE_USER = /^\/(?:release|unassign|unclaim)[ \t]+@((?=.{1,39}$)[a-z\d]+(?:-[a-z\d]+)*)$/i;
+function findClosingBackticks(line, start, count) {
+  let i = start;
+  while (i < line.length) {
+    if (line[i] === "`") {
+      let end = i;
+      while (end < line.length && line[end] === "`") end++;
+      if (end - i === count) return i;
+      i = end;
+    } else {
+      i++;
+    }
+  }
+  return -1;
+}
+function commandLines(body) {
+  const lines = [];
+  let fenceChar = null;
+  let fenceLen = 0;
+  let inHtmlComment = false;
   for (const line of body.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (/^(```|~~~)/.test(trimmed)) {
-      inFence = !inFence;
+    if (fenceChar !== null) {
+      const trimmed2 = line.trim();
+      if (trimmed2.length >= fenceLen && [...trimmed2].every((ch) => ch === fenceChar)) {
+        fenceChar = null;
+        fenceLen = 0;
+      }
       continue;
     }
-    if (inFence || /^( {4}|\t)/.test(line) || trimmed.startsWith(">")) continue;
-    const match = /^\/([a-z]+)$/i.exec(trimmed);
-    const name = match?.[1]?.toLowerCase();
-    if (name && COMMANDS.includes(name)) found.add(name);
+    let cleaned = "";
+    let i = 0;
+    while (i < line.length) {
+      if (inHtmlComment) {
+        const end = line.indexOf("-->", i);
+        if (end === -1) {
+          i = line.length;
+        } else {
+          inHtmlComment = false;
+          i = end + 3;
+        }
+      } else if (line[i] === "`") {
+        let tickEnd = i;
+        while (tickEnd < line.length && line[tickEnd] === "`") tickEnd++;
+        const tickCount = tickEnd - i;
+        const closeIdx = findClosingBackticks(line, tickEnd, tickCount);
+        if (closeIdx !== -1) {
+          cleaned += line.slice(i, closeIdx + tickCount);
+          i = closeIdx + tickCount;
+        } else {
+          cleaned += line.slice(i, tickEnd);
+          i = tickEnd;
+        }
+      } else if (line.startsWith("<!--", i)) {
+        inHtmlComment = true;
+        i += 4;
+      } else {
+        const nextTick = line.indexOf("`", i);
+        const nextComment = line.indexOf("<!--", i);
+        let next = line.length;
+        if (nextTick !== -1 && nextTick < next) next = nextTick;
+        if (nextComment !== -1 && nextComment < next) next = nextComment;
+        cleaned += line.slice(i, next);
+        i = next;
+      }
+    }
+    const trimmed = cleaned.trim();
+    if (!trimmed) continue;
+    const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed);
+    const fence = fenceMatch?.[1];
+    if (fence) {
+      fenceChar = fence[0];
+      fenceLen = fence.length;
+      continue;
+    }
+    if (/^( {4}|\t)/.test(cleaned) || trimmed.startsWith(">")) continue;
+    lines.push(trimmed);
+  }
+  return lines;
+}
+function toCommand(word) {
+  const name = word?.toLowerCase() ?? "";
+  return COMMANDS.find((c) => c === (ALIASES[name] ?? name));
+}
+function parseCommands(body) {
+  const found = /* @__PURE__ */ new Map();
+  for (const line of commandLines(body)) {
+    const target = RELEASE_USER.exec(line)?.[1];
+    if (target) {
+      found.set(`release @${target.toLowerCase()}`, { name: "release", target });
+      continue;
+    }
+    const name = toCommand(/^\/([a-z]+)$/i.exec(line)?.[1]);
+    if (name) found.set(name, { name });
+  }
+  return [...found.values()];
+}
+function parseCommandHints(body) {
+  const found = /* @__PURE__ */ new Set();
+  for (const line of commandLines(body)) {
+    const name = toCommand(/^\/([a-z]+)(?![\w/-]).+$/i.exec(line)?.[1]);
+    if (name) found.add(name);
   }
   return [...found];
 }
@@ -51913,46 +52396,310 @@ var same = (a, b) => a.toLowerCase() === b.toLowerCase();
 async function runClaims(event, config2, reader) {
   if (!config2.claims.enabled || event.kind !== "issue_comment" || event.comment.authorIsBot) return [];
   const commands = parseCommands(event.comment.body);
-  if (commands.length === 0) return [];
+  const command = commands[0];
   const user = event.comment.author;
   const n = event.issueNumber;
   const reply = (body) => [{ type: "comment", issue: n, body }];
+  if (!command) {
+    const [hint] = parseCommandHints(event.comment.body);
+    if (!hint) return [];
+    return reply(event.isPullRequest ? messages.isPullRequest(user) : messages.commandNotAlone(user, hint));
+  }
   if (event.isPullRequest) return reply(messages.isPullRequest(user));
-  if (commands.length > 1) return reply(messages.bothCommands(user));
+  if (commands.some((c) => c.name === "help")) return reply(messages.help());
+  if (commands.length > 1) {
+    return reply(commands.some((c) => c.name === "take") ? messages.bothCommands(user) : messages.severalReleases(user));
+  }
+  if (command.target && !event.comment.authorIsMaintainer) return reply(messages.releaseOthersRefused(user));
   const issue3 = await reader.issue(n);
   const mine = issue3.assignees.some((a) => same(a, user));
-  if (commands[0] === "release") {
+  if (command.target) {
+    const { target } = command;
+    const assignee = issue3.assignees.find((a) => same(a, target));
+    if (!assignee) return reply(messages.targetNotAssigned(user, target));
+    return [{ type: "unassign", issue: n, login: assignee }, ...reply(messages.releasedByMaintainer(user, assignee))];
+  }
+  if (command.name === "release") {
     if (!mine) return reply(messages.notAssigned(user));
     return [{ type: "unassign", issue: n, login: user }, ...reply(messages.released(user))];
   }
   if (issue3.state === "closed") return reply(messages.closed(user));
   if (mine) return reply(messages.alreadyYours(user));
-  if (issue3.assignees.length > 0) return reply(messages.takenBy(user, issue3.assignees));
+  if (issue3.assignees.length > 0) return reply(messages.takenBy(user, issue3.assignees, event.owner, event.repo));
   const blocked = issue3.labels.filter((l) => config2.claims.blocked_labels.some((b) => same(b, l)));
   if (blocked.length > 0) return reply(messages.blocked(user, blocked));
+  const required2 = config2.claims.required_labels;
+  if (required2.length > 0 && !issue3.labels.some((label2) => required2.some((r) => same(r, label2)))) {
+    return reply(messages.requiredLabels(user, required2));
+  }
   const held = (await reader.openIssuesAssignedTo(user)).filter((i) => i !== n);
   if (held.length >= config2.claims.max_per_user) return reply(messages.limit(user, config2.claims.max_per_user, held));
-  return [{ type: "assign", issue: n, login: user }, ...reply(messages.assigned(user))];
+  return [{ type: "assign", issue: n, login: user }, ...reply(messages.assigned(user, config2.claims.welcome_message))];
+}
+
+// src/features/needs-info.ts
+var NEEDS_INFO_LABEL = "needs-info";
+var MARKER = "<!-- repoherd:needs-info -->";
+function writtenLength(body) {
+  return body.replace(/<!--[\s\S]*?(-->|$)/g, "").trim().length;
+}
+async function runNeedsInfo(event, config2, reader) {
+  if (!config2.needs_info.enabled || event.kind !== "issue") return [];
+  if (event.authorIsBot || event.authorIsMaintainer) return [];
+  const { number: number4 } = event;
+  const enough = writtenLength(event.body) >= config2.needs_info.min_length;
+  const labelled = (await reader.issue(number4)).labels.includes(NEEDS_INFO_LABEL);
+  if (enough) return labelled ? [{ type: "removeLabel", issue: number4, label: NEEDS_INFO_LABEL }] : [];
+  if (event.action !== "opened" || labelled) return [];
+  const actions = [{ type: "addLabel", issue: number4, label: NEEDS_INFO_LABEL }];
+  if (await reader.findBotComment(number4, MARKER) === null) {
+    actions.push({ type: "comment", issue: number4, body: `${messages.needsInfo()}
+
+${MARKER}` });
+  }
+  return actions;
+}
+
+// src/features/conflicts.ts
+var label = "needs-rebase";
+var marker = "<!-- repoherd:conflicts -->";
+async function runConflicts(event, config2, reader) {
+  if (event.kind !== "schedule" || !config2.conflicts.enabled) return [];
+  const actions = [];
+  for (const pr of await reader.openPullRequests()) {
+    if (pr.isDraft || pr.authorIsBot) continue;
+    const issue3 = pr.number;
+    const labeled = pr.labels.some((name) => name.toLowerCase() === label);
+    if (pr.mergeable === "MERGEABLE" && labeled) actions.push({ type: "removeLabel", issue: issue3, label });
+    if (pr.mergeable !== "CONFLICTING") continue;
+    if (!labeled) actions.push({ type: "addLabel", issue: issue3, label });
+    if (await reader.findBotComment(issue3, marker) === null) {
+      actions.push({
+        type: "comment",
+        issue: issue3,
+        body: `${messages.conflict(pr.repositoryUrl, pr.baseRefName)}
+
+${marker}`
+      });
+    }
+  }
+  return actions;
+}
+
+// src/classify.ts
+var KINDS = ["sensitive", "code", "tests", "docs"];
+var DEPENDENCY_FILES = /* @__PURE__ */ new Set([
+  "package.json",
+  "package-lock.json",
+  "npm-shrinkwrap.json",
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "bun.lockb",
+  "pyproject.toml",
+  "setup.py",
+  "setup.cfg",
+  "pipfile",
+  "go.mod",
+  "go.sum",
+  "cargo.toml",
+  "gemfile",
+  "composer.json",
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts"
+]);
+function isDependencyFile(name) {
+  return DEPENDENCY_FILES.has(name) || name.endsWith(".lock") || /^requirements.*\.txt$/.test(name);
+}
+function kindOf(file2) {
+  const folders = file2.toLowerCase().split("/");
+  const name = folders.pop() ?? "";
+  if (folders[0] === ".github" || isDependencyFile(name)) return "sensitive";
+  if (folders.includes("test") || folders.includes("tests") || /\.(test|spec)\./.test(name)) return "tests";
+  if (/\.(md|markdown|rst|adoc)$/.test(name)) return "docs";
+  return "code";
+}
+function classify(files) {
+  const found = files.map(kindOf);
+  return KINDS.find((kind) => found.includes(kind)) ?? "code";
+}
+
+// src/features/kind-labels.ts
+var KIND_LABELS = ["kind: docs", "kind: tests", "kind: code", "kind: sensitive"];
+var LABEL_BY_KIND = {
+  docs: "kind: docs",
+  tests: "kind: tests",
+  code: "kind: code",
+  sensitive: "kind: sensitive"
+};
+async function runKindLabels(event, config2, reader) {
+  if (event.kind !== "pull_request" || !config2.kind_labels.enabled || event.authorIsBot) return [];
+  const { number: number4 } = event.pr;
+  const files = await reader.changedFiles(number4);
+  const wanted = LABEL_BY_KIND[classify(files)];
+  const current = (await reader.issue(number4)).labels;
+  const actions = KIND_LABELS.filter((l) => l !== wanted && current.includes(l)).map((label2) => ({
+    type: "removeLabel",
+    issue: number4,
+    label: label2
+  }));
+  if (!current.includes(wanted)) actions.push({ type: "addLabel", issue: number4, label: wanted });
+  return actions;
 }
 
 // src/features/pr-size.ts
 var SIZE_LABELS = ["size: S", "size: M", "size: L"];
-function sizeLabel(changedLines) {
-  if (changedLines <= 50) return "size: S";
-  if (changedLines <= 250) return "size: M";
+function sizeLabel(changedLines, limits) {
+  if (changedLines <= limits.small_max) return "size: S";
+  if (changedLines <= limits.medium_max) return "size: M";
   return "size: L";
+}
+async function countedLines(pr, total, ignore, reader) {
+  if (ignore.length === 0) return total;
+  const ignored = (await reader.fileChanges(pr)).filter(
+    ({ path }) => ignore.some((entry) => entry.endsWith("/") ? path.startsWith(entry) : path === entry)
+  );
+  return ignored.reduce((left, file2) => left - file2.lines, total);
 }
 async function runPrSize(event, config2, reader) {
   if (event.kind !== "pull_request" || !config2.pr_size.enabled || event.authorIsBot) return [];
   const { number: number4, changedLines } = event.pr;
-  const wanted = sizeLabel(changedLines);
+  const wanted = sizeLabel(await countedLines(number4, changedLines, config2.pr_size.ignore, reader), config2.pr_size);
   const current = (await reader.issue(number4)).labels;
-  const actions = SIZE_LABELS.filter((l) => l !== wanted && current.includes(l)).map((label) => ({
+  const actions = SIZE_LABELS.filter((l) => l !== wanted && current.includes(l)).map((label2) => ({
     type: "removeLabel",
     issue: number4,
-    label
+    label: label2
   }));
   if (!current.includes(wanted)) actions.push({ type: "addLabel", issue: number4, label: wanted });
+  return actions;
+}
+
+// src/features/thanks.ts
+var MARKER2 = "<!-- repoherd:thank-first-merge -->";
+async function runThanks(event, config2, reader) {
+  if (!config2.thank_first_merge.enabled) return [];
+  if (event.kind !== "pull_request_closed" || !event.merged || event.authorIsBot) return [];
+  const earlier = (await reader.mergedPullRequestsBy(event.author)).filter((n) => n !== event.number);
+  if (earlier.length > 0) return [];
+  if (await reader.findBotComment(event.number, MARKER2) !== null) return [];
+  return [{ type: "comment", issue: event.number, body: `${messages.thanksFirstMerge(event.author)}
+
+${MARKER2}` }];
+}
+
+// src/features/reviewers.ts
+async function runReviewers(event, config2, _reader) {
+  if (config2.reviewers.length === 0 || event.kind !== "pull_request") return [];
+  if (event.action !== "opened" && event.action !== "ready_for_review") return [];
+  if (event.isDraft || event.authorIsBot) return [];
+  if (event.requestedReviewers.length > 0 || event.requestedTeams.length > 0) return [];
+  const { number: number4, author } = event.pr;
+  const list2 = config2.reviewers;
+  const authorLower = author.toLowerCase();
+  const start = number4 % list2.length;
+  for (let i = 0; i < list2.length; i++) {
+    const candidate = list2[(start + i) % list2.length];
+    if (candidate.toLowerCase() !== authorLower) {
+      return [{ type: "requestReview", issue: number4, login: candidate }];
+    }
+  }
+  return [];
+}
+
+// src/features/path-labels.ts
+async function runPathLabels(event, config2, reader) {
+  if (event.kind !== "pull_request" || event.authorIsBot) return [];
+  const rules = Object.entries(config2.path_labels);
+  if (rules.length === 0) return [];
+  const { number: number4 } = event.pr;
+  const files = await reader.changedFiles(number4);
+  const current = (await reader.issue(number4)).labels;
+  const actions = [];
+  for (const [label2, prefixes] of rules) {
+    if (current.includes(label2)) continue;
+    if (files.some((file2) => prefixes.some((prefix) => file2.startsWith(prefix)))) {
+      actions.push({ type: "addLabel", issue: number4, label: label2 });
+    }
+  }
+  return actions;
+}
+
+// src/features/stale-claims.ts
+var DAY_MS = 24 * 60 * 60 * 1e3;
+var staleReminderMarker = (login) => `<!-- repoherd:stale-reminder:${login.toLowerCase()} -->`;
+function latestBotAssignmentMs(events, login) {
+  const target = login.toLowerCase();
+  let latest = null;
+  for (const event of events) {
+    if (event.kind !== "assigned" || event.assignee.toLowerCase() !== target) continue;
+    const ms = Date.parse(event.createdAt);
+    if (!Number.isFinite(ms)) continue;
+    if (!latest || ms >= latest.ms) {
+      latest = { ms, actorIsBot: event.actorIsBot };
+    }
+  }
+  return latest && latest.actorIsBot ? latest.ms : null;
+}
+function lastActivityMs(events, login, assignedAtMs) {
+  const target = login.toLowerCase();
+  let last = assignedAtMs;
+  for (const event of events) {
+    if (event.kind !== "commented" || event.author.toLowerCase() !== target) continue;
+    const ms = Date.parse(event.createdAt);
+    if (Number.isFinite(ms) && ms > last) last = ms;
+  }
+  return last;
+}
+function latestReminderAfterMs(events, login, afterMs) {
+  const marker2 = staleReminderMarker(login);
+  let latest = null;
+  for (const event of events) {
+    if (event.kind !== "commented" || !event.authorIsBot || !event.body.includes(marker2)) continue;
+    const ms = Date.parse(event.createdAt);
+    if (!Number.isFinite(ms) || ms <= afterMs) continue;
+    if (latest === null || ms > latest) latest = ms;
+  }
+  return latest;
+}
+async function runStaleClaims(event, config2, reader, now = Date.now()) {
+  const stale = config2.claims.stale;
+  if (event.kind !== "schedule" || !config2.claims.enabled || !stale.enabled) return [];
+  const remindMs = stale.remind_after_days * DAY_MS;
+  const graceMs = stale.release_after_days > 0 ? (stale.release_after_days - stale.remind_after_days) * DAY_MS : null;
+  const actions = [];
+  for (const item of await reader.openAssignedIssues()) {
+    const timeline = await reader.issueTimeline(item.number);
+    const botAssigned = [];
+    for (const login of item.assignees) {
+      const assignedAtMs = latestBotAssignmentMs(timeline, login);
+      if (assignedAtMs !== null) botAssigned.push({ login, assignedAtMs });
+    }
+    if (botAssigned.length === 0) continue;
+    if ((await reader.openPullRequestsClosing(item.number)).length > 0) continue;
+    for (const { login, assignedAtMs } of botAssigned) {
+      const activityMs = lastActivityMs(timeline, login, assignedAtMs);
+      const reminderMs = latestReminderAfterMs(timeline, login, activityMs);
+      if (reminderMs === null) {
+        if (now - activityMs >= remindMs) {
+          actions.push({
+            type: "comment",
+            issue: item.number,
+            body: `${messages.staleReminder(login, stale.remind_after_days, stale.release_after_days)}
+
+${staleReminderMarker(login)}`
+          });
+        }
+      } else if (graceMs !== null && now - reminderMs >= graceMs) {
+        actions.push({ type: "unassign", issue: item.number, login });
+        actions.push({
+          type: "comment",
+          issue: item.number,
+          body: messages.staleReleased(login, stale.release_after_days)
+        });
+      }
+    }
+  }
   return actions;
 }
 
@@ -51968,6 +52715,46 @@ var OctokitGitHub = class {
   repo;
   get r() {
     return { owner: this.owner, repo: this.repo };
+  }
+  async defaultBranch() {
+    const { data } = await this.octokit.rest.repos.get(this.r);
+    if (!data.default_branch) throw new Error(messages.missingDefaultBranch);
+    return data.default_branch;
+  }
+  async openPullRequests() {
+    const pulls = [];
+    let after = null;
+    do {
+      const data = await this.octokit.graphql(
+        `query($owner: String!, $repo: String!, $after: String) {
+          repository(owner: $owner, name: $repo) {
+            url
+            pullRequests(states: [OPEN], first: 50, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {
+              nodes {
+                number baseRefName isDraft mergeable
+                author { __typename }
+                labels(first: 100) { nodes { name } pageInfo { hasNextPage } }
+              }
+              pageInfo { hasNextPage endCursor }
+            }
+          }
+        }`,
+        { ...this.r, after }
+      );
+      for (const { author, labels, ...pr } of data.repository.pullRequests.nodes) {
+        pulls.push({
+          ...pr,
+          repositoryUrl: data.repository.url,
+          authorIsBot: author?.__typename === "Bot",
+          labels: labels.pageInfo.hasNextPage ? (await this.issue(pr.number)).labels : labels.nodes.map((l) => l.name)
+        });
+      }
+      const page = data.repository.pullRequests.pageInfo;
+      if (!page.hasNextPage) break;
+      if (!page.endCursor || page.endCursor === after) throw new Error(messages.missingPullCursor);
+      after = page.endCursor;
+    } while (after);
+    return pulls;
   }
   /** File text at `ref`, or null if it does not exist. */
   async readFile(path, ref) {
@@ -51991,6 +52778,26 @@ var OctokitGitHub = class {
       labels: data.labels.map((l) => typeof l === "string" ? l : l.name ?? "")
     };
   }
+  async changedFiles(pr) {
+    const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100
+    });
+    return [
+      ...new Set(
+        files.flatMap((file2) => file2.previous_filename ? [file2.filename, file2.previous_filename] : [file2.filename])
+      )
+    ];
+  }
+  async fileChanges(pr) {
+    const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100
+    });
+    return files.map((file2) => ({ path: file2.filename, lines: file2.changes }));
+  }
   async openIssuesAssignedTo(login) {
     const items = await this.octokit.paginate(this.octokit.rest.issues.listForRepo, {
       ...this.r,
@@ -51999,6 +52806,69 @@ var OctokitGitHub = class {
       per_page: 100
     });
     return items.filter((i) => !i.pull_request).map((i) => i.number);
+  }
+  async openAssignedIssues() {
+    const items = await this.octokit.paginate(this.octokit.rest.issues.listForRepo, {
+      ...this.r,
+      state: "open",
+      per_page: 100
+    });
+    return items.filter((i) => !i.pull_request && (i.assignees?.length ?? 0) > 0).map((i) => ({
+      number: i.number,
+      assignees: (i.assignees ?? []).map((a) => a.login)
+    }));
+  }
+  async issueTimeline(issue3) {
+    const raw = await this.octokit.paginate(this.octokit.rest.issues.listEventsForTimeline, {
+      ...this.r,
+      issue_number: issue3,
+      per_page: 100
+    });
+    const events = [];
+    for (const item of raw) {
+      if (item.event === "assigned" && item.assignee?.login && typeof item.created_at === "string") {
+        events.push({
+          kind: "assigned",
+          assignee: String(item.assignee.login),
+          actorIsBot: item.actor?.type === "Bot",
+          createdAt: item.created_at
+        });
+      } else if (item.event === "commented" && typeof item.created_at === "string") {
+        const user = item.user ?? item.actor;
+        events.push({
+          kind: "commented",
+          author: String(user?.login ?? ""),
+          authorIsBot: user?.type === "Bot",
+          body: String(item.body ?? ""),
+          createdAt: item.created_at
+        });
+      }
+    }
+    return events;
+  }
+  async mergedPullRequestsBy(login) {
+    const { data } = await this.octokit.rest.search.issuesAndPullRequests({
+      q: `repo:${this.owner}/${this.repo} is:pr is:merged author:${login}`,
+      per_page: 2
+    });
+    return data.items.map((i) => i.number);
+  }
+  async pullRequestCommits(pr) {
+    const commits = await this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100
+    });
+    return commits.map((c) => ({ sha: c.sha, message: c.commit.message, isMerge: c.parents.length > 1 }));
+  }
+  async openPullRequestsBy(login) {
+    const pulls = await this.octokit.paginate(this.octokit.rest.pulls.list, {
+      ...this.r,
+      state: "open",
+      per_page: 100
+    });
+    const author = login.toLowerCase();
+    return pulls.filter((p) => p.user?.login.toLowerCase() === author).map((p) => p.number);
   }
   async linkedIssues(pr) {
     const data = await this.octokit.graphql(
@@ -52015,13 +52885,30 @@ var OctokitGitHub = class {
     const here = `${this.owner}/${this.repo}`.toLowerCase();
     return nodes.filter((n) => n.repository.nameWithOwner.toLowerCase() === here).map((n) => n.number);
   }
-  async findBotComment(issue3, marker) {
+  async openPullRequestsClosing(issue3) {
+    const data = await this.octokit.graphql(
+      `query($owner: String!, $repo: String!, $issue: Int!) {
+        repository(owner: $owner, name: $repo) {
+          issue(number: $issue) {
+            closedByPullRequestsReferences(first: 25, includeClosedPrs: false) {
+              nodes { number author { login } repository { nameWithOwner } }
+            }
+          }
+        }
+      }`,
+      { owner: this.owner, repo: this.repo, issue: issue3 }
+    );
+    const nodes = data.repository?.issue?.closedByPullRequestsReferences?.nodes ?? [];
+    const here = `${this.owner}/${this.repo}`.toLowerCase();
+    return nodes.filter((n) => n.repository.nameWithOwner.toLowerCase() === here).map((n) => ({ number: n.number, author: n.author?.login ?? "ghost" }));
+  }
+  async findBotComment(issue3, marker2) {
     const comments = await this.octokit.paginate(this.octokit.rest.issues.listComments, {
       ...this.r,
       issue_number: issue3,
       per_page: 100
     });
-    const found = comments.find((c) => c.user?.type === "Bot" && c.body?.includes(marker));
+    const found = comments.find((c) => c.user?.type === "Bot" && c.body?.includes(marker2));
     return found ? found.id : null;
   }
   async comment(issue3, body) {
@@ -52040,12 +52927,12 @@ var OctokitGitHub = class {
       // GitHub's limit
     });
   }
-  async addLabel(issue3, label) {
-    await this.octokit.rest.issues.addLabels({ ...this.r, issue_number: issue3, labels: [label] });
+  async addLabel(issue3, label2) {
+    await this.octokit.rest.issues.addLabels({ ...this.r, issue_number: issue3, labels: [label2] });
   }
-  async removeLabel(issue3, label) {
+  async removeLabel(issue3, label2) {
     try {
-      await this.octokit.rest.issues.removeLabel({ ...this.r, issue_number: issue3, name: label });
+      await this.octokit.rest.issues.removeLabel({ ...this.r, issue_number: issue3, name: label2 });
     } catch (e) {
       if (e?.status !== 404) throw e;
     }
@@ -52061,6 +52948,9 @@ var OctokitGitHub = class {
   async unassign(issue3, login) {
     await this.octokit.rest.issues.removeAssignees({ ...this.r, issue_number: issue3, assignees: [login] });
   }
+  async requestReviewers(pr, reviewers) {
+    await this.octokit.rest.pulls.requestReviewers({ ...this.r, pull_number: pr, reviewers });
+  }
 };
 
 // src/main.ts
@@ -52073,13 +52963,21 @@ async function main() {
     return;
   }
   const gh = new OctokitGitHub(getOctokit(token), event.owner, event.repo);
-  const config2 = parseConfig(await gh.readFile(configPath, event.defaultBranch));
+  const config2 = await loadConfig(event, configPath, gh);
   info(`repoherd: mode=${config2.mode}, event=${event.kind}`);
   if (config2.mode === "off") return;
   const actions = [
     ...await runClaims(event, config2, gh),
     ...await runChecks(event, config2, gh),
-    ...await runPrSize(event, config2, gh)
+    ...await runPrSize(event, config2, gh),
+    ...await runNeedsInfo(event, config2, gh),
+    ...await runThanks(event, config2, gh),
+    ...await runKindLabels(event, config2, gh),
+    ...await runPathLabels(event, config2, gh),
+    ...await runConflicts(event, config2, gh),
+    ...await runStaleClaims(event, config2, gh),
+    // Last: GitHub errors if a requested reviewer lacks repo access, and execute stops at the first failure.
+    ...await runReviewers(event, config2, gh)
   ];
   await execute(actions, config2.mode, gh, async (lines) => {
     lines.forEach((l) => info(l));
