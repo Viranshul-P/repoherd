@@ -59,6 +59,7 @@ You're not limited to our issues. Post the chore you want to automate in [Ideas]
 ## Fair play
 
 - Hold **3 issues** at most, and take one only when you're ready to start.
+- Prefer other words? `/assign` and `/claim` work like `/take`, and `/unassign` and `/unclaim` work like `/release`.
 - Can't finish? Comment `/release`. That's completely fine.
 - After **7 days** without news, a maintainer may ask you, then give the issue to someone else.
 - Please don't open a pull request for an issue that belongs to someone else.
