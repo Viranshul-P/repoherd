@@ -50,7 +50,7 @@ test/**/*.test.ts        Vitest
 
 - **Add a pull request check:** follow `docs/adding-a-check.md` (one new file, one line in `src/checks/index.ts`, one test file).
 - **Add a feature:** follow `docs/adding-a-feature.md`.
-- **Add a config option:** add it to the relevant zod schema with a safe default; document it in `docs/configuration.md`; test the default and an invalid value in `test/config.test.ts`.
+- **Add a config option:** add it to the relevant zod schema with a safe default; run `npm run schema`; document it in `docs/configuration.md`; test the default and an invalid value in `test/config.test.ts`.
 - **Change a message:** edit `src/messages.ts`; update tests that assert on the text.
 
 ## Working on an issue (for agents)
