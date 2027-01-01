@@ -24,6 +24,27 @@ export type Event =
       isDraft: boolean;
       authorIsBot: boolean;
     }
+  | {
+      kind: "issue";
+      owner: string;
+      repo: string;
+      defaultBranch: string;
+      action: "opened" | "edited";
+      number: number;
+      body: string;
+      authorIsBot: boolean;
+      authorIsMaintainer: boolean;
+    }
+  | {
+      kind: "pull_request_closed";
+      owner: string;
+      repo: string;
+      defaultBranch: string;
+      number: number;
+      author: string;
+      authorIsBot: boolean;
+      merged: boolean;
+    }
   | { kind: "unsupported"; owner: string; repo: string; defaultBranch: string; name: string };
 
 const PR_ACTIONS = ["opened", "edited", "synchronize", "reopened", "ready_for_review"];
@@ -83,6 +104,30 @@ export function toEvent(ctx: RawContext): Event {
         changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
         baseBranch: String(pr.base?.ref ?? ""),
       },
+    };
+  }
+  if (ctx.eventName === "issues" && (p.action === "opened" || p.action === "edited") && p.issue) {
+    const issue = p.issue;
+    return {
+      ...base,
+      kind: "issue",
+      action: p.action,
+      number: issue.number,
+      body: String(issue.body ?? ""),
+      authorIsBot: issue.user?.type === "Bot",
+      authorIsMaintainer: MAINTAINER_ROLES.includes(issue.author_association),
+    };
+  }
+  // A separate kind, so that checks and size labels never run on a closed pull request.
+  if (isPrEvent && p.action === "closed" && p.pull_request) {
+    const pr = p.pull_request;
+    return {
+      ...base,
+      kind: "pull_request_closed",
+      number: pr.number,
+      author: String(pr.user?.login ?? ""),
+      authorIsBot: pr.user?.type === "Bot",
+      merged: Boolean(pr.merged),
     };
   }
   return { ...base, kind: "unsupported", name: `${ctx.eventName}${p.action ? `.${p.action}` : ""}` };

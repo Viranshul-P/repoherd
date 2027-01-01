@@ -45,6 +45,26 @@ export interface PullRequestRef {
   author: string;
 }
 
+export interface AssignedIssue {
+  number: number;
+  assignees: string[];
+}
+
+export type TimelineEvent =
+  | {
+      kind: "assigned";
+      assignee: string;
+      actorIsBot: boolean;
+      createdAt: string;
+    }
+  | {
+      kind: "commented";
+      author: string;
+      authorIsBot: boolean;
+      body: string;
+      createdAt: string;
+    };
+
 /** Read-only queries features may make. Tests use a fake; production uses OctokitGitHub. */
 export interface Reader {
   defaultBranch(): Promise<string>;
@@ -56,10 +76,16 @@ export interface Reader {
   changedFiles(pr: number): Promise<string[]>;
   /** Numbers of open issues (not PRs) in this repo assigned to `login`. */
   openIssuesAssignedTo(login: string): Promise<number[]>;
+  /** Open issues (not PRs) in this repo that currently have at least one assignee. */
+  openAssignedIssues(): Promise<AssignedIssue[]>;
+  /** Relevant `assigned` and `commented` timeline events for one issue in a single paginated read. */
+  issueTimeline(issue: number): Promise<TimelineEvent[]>;
   pullRequestCommits(pr: number): Promise<PullRequestCommit[]>;
   openPullRequestsBy(login: string): Promise<number[]>;
   /** Issues in this repo that the PR will close (`Closes #12`, or linked in the sidebar). */
   linkedIssues(pr: number): Promise<number[]>;
+  /** Numbers of merged pull requests in this repo opened by `login`. */
+  mergedPullRequestsBy(login: string): Promise<number[]>;
   /** Open PRs in this repo that will close the issue, drafts included. */
   openPullRequestsClosing(issue: number): Promise<PullRequestRef[]>;
   /** Id of RepoHerd's own earlier comment containing `marker`, or null. */
@@ -167,6 +193,58 @@ export class OctokitGitHub implements Reader, Writer {
       per_page: 100,
     });
     return items.filter((i) => !i.pull_request).map((i) => i.number);
+  }
+
+  async openAssignedIssues(): Promise<AssignedIssue[]> {
+    const items = await this.octokit.paginate(this.octokit.rest.issues.listForRepo, {
+      ...this.r,
+      state: "open",
+      per_page: 100,
+    });
+    return items
+      .filter((i) => !i.pull_request && (i.assignees?.length ?? 0) > 0)
+      .map((i) => ({
+        number: i.number,
+        assignees: (i.assignees ?? []).map((a) => a.login),
+      }));
+  }
+
+  async issueTimeline(issue: number): Promise<TimelineEvent[]> {
+    const raw = await this.octokit.paginate(this.octokit.rest.issues.listEventsForTimeline, {
+      ...this.r,
+      issue_number: issue,
+      per_page: 100,
+    });
+    const events: TimelineEvent[] = [];
+    for (const item of raw as Array<Record<string, any>>) {
+      if (item.event === "assigned" && item.assignee?.login && typeof item.created_at === "string") {
+        events.push({
+          kind: "assigned",
+          assignee: String(item.assignee.login),
+          actorIsBot: item.actor?.type === "Bot",
+          createdAt: item.created_at,
+        });
+      } else if (item.event === "commented" && typeof item.created_at === "string") {
+        const user = item.user ?? item.actor;
+        events.push({
+          kind: "commented",
+          author: String(user?.login ?? ""),
+          authorIsBot: user?.type === "Bot",
+          body: String(item.body ?? ""),
+          createdAt: item.created_at,
+        });
+      }
+    }
+    return events;
+  }
+
+  async mergedPullRequestsBy(login: string): Promise<number[]> {
+    // Two results are enough to know whether there was an earlier one.
+    const { data } = await this.octokit.rest.search.issuesAndPullRequests({
+      q: `repo:${this.owner}/${this.repo} is:pr is:merged author:${login}`,
+      per_page: 2,
+    });
+    return data.items.map((i) => i.number);
   }
 
   async pullRequestCommits(pr: number): Promise<PullRequestCommit[]> {

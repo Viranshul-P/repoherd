@@ -4,6 +4,17 @@ import { CHECKS } from "./checks/index.js";
 import type { Event } from "./context.js";
 import type { Reader } from "./github.js";
 
+const StaleClaimsSchema = z
+  .strictObject({
+    enabled: z.boolean().default(false),
+    remind_after_days: z.number().int().min(1).default(7),
+    release_after_days: z.number().int().min(0).default(14),
+  })
+  .refine((stale) => stale.release_after_days === 0 || stale.release_after_days > stale.remind_after_days, {
+    message: "release_after_days must be 0 or greater than remind_after_days",
+    path: ["release_after_days"],
+  });
+
 // Strict objects: a typo in the config is an error, not a silently ignored key.
 const ClaimsSchema = z.strictObject({
   enabled: z.boolean().default(true),
@@ -11,6 +22,7 @@ const ClaimsSchema = z.strictObject({
   blocked_labels: z.array(z.string()).default([]),
   welcome_message: z.string().max(500).optional(),
   required_labels: z.array(z.string()).default([]),
+  stale: StaleClaimsSchema.prefault({}),
 });
 
 // Each check brings its own schema, so adding a check never means editing this file.
@@ -36,6 +48,15 @@ const ConflictsSchema = z.strictObject({
   enabled: z.boolean().default(false),
 });
 
+const ThankFirstMergeSchema = z.strictObject({
+  enabled: z.boolean().default(false),
+});
+
+const NeedsInfoSchema = z.strictObject({
+  enabled: z.boolean().default(false),
+  min_length: z.int().positive().default(30),
+});
+
 const KindLabelsSchema = z.strictObject({
   enabled: z.boolean().default(false),
 });
@@ -46,6 +67,8 @@ export const ConfigSchema = z.strictObject({
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
+  needs_info: NeedsInfoSchema.prefault({}),
+  thank_first_merge: ThankFirstMergeSchema.prefault({}),
   kind_labels: KindLabelsSchema.prefault({}),
   reviewers: z.array(z.string()).default([]),
   path_labels: z.record(z.string().min(1), z.array(z.string().min(1))).default({}),

@@ -11,6 +11,11 @@ describe("parseConfig", () => {
         max_per_user: 2,
         blocked_labels: [],
         required_labels: [],
+        stale: {
+          enabled: false,
+          remind_after_days: 7,
+          release_after_days: 14,
+        },
       },
       checks: {
         enabled: true,
@@ -61,6 +66,13 @@ describe("parseConfig", () => {
         small_max: 50,
         medium_max: 250,
       },
+      needs_info: {
+        enabled: false,
+        min_length: 30,
+      },
+      thank_first_merge: {
+        enabled: false,
+      },
       kind_labels: {
         enabled: false,
       },
@@ -81,7 +93,17 @@ describe("parseConfig", () => {
   it("fills defaults inside a partial block", () => {
     const c = parseConfig("mode: active\nclaims:\n  max_per_user: 3");
     expect(c.mode).toBe("active");
-    expect(c.claims).toEqual({ enabled: true, max_per_user: 3, blocked_labels: [], required_labels: [] });
+    expect(c.claims).toEqual({
+      enabled: true,
+      max_per_user: 3,
+      blocked_labels: [],
+      required_labels: [],
+      stale: {
+        enabled: false,
+        remind_after_days: 7,
+        release_after_days: 14,
+      },
+    });
   });
 
   it("accepts required claim labels and rejects non-string entries", () => {
@@ -145,6 +167,24 @@ describe("parseConfig", () => {
     const c = parseConfig("checks:\n  author_assigned:\n    enabled: true");
     expect(c.checks).toMatchObject({ author_assigned: { enabled: true } });
     expect(() => parseConfig("checks:\n  author_assigned:\n    enabled: yes")).toThrow(/author_assigned/);
+  });
+
+  it("accepts valid stale claim configs and rejects invalid ordering or unknown caps", () => {
+    expect(
+      parseConfig("claims:\n  stale:\n    enabled: true\n    remind_after_days: 5\n    release_after_days: 0").claims
+        .stale,
+    ).toEqual({
+      enabled: true,
+      remind_after_days: 5,
+      release_after_days: 0,
+    });
+    expect(() => parseConfig("claims:\n  stale:\n    remind_after_days: 7\n    release_after_days: 7")).toThrow(
+      /release_after_days must be 0 or greater than remind_after_days/,
+    );
+    expect(() => parseConfig("claims:\n  stale:\n    remind_after_days: 7\n    release_after_days: 5")).toThrow(
+      /release_after_days must be 0 or greater than remind_after_days/,
+    );
+    expect(() => parseConfig("claims:\n  stale:\n    max_issues_per_run: 50")).toThrow(/claims\.stale/);
   });
 
   it.each([0, 51, 1.5])("rejects invalid open PR limit %s", (max) => {

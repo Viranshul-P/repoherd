@@ -71,10 +71,12 @@ Create `.github/workflows/repoherd.yml` with this content:
 ```yaml
 name: repoherd
 on:
+  issues:
+    types: [opened, edited]
   issue_comment:
     types: [created]
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
 
 permissions:
   contents: read

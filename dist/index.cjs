@@ -51773,6 +51773,14 @@ ${welcomeMessage}` : ""),
   targetNotAssigned: (user, target) => `@${user}, this issue isn't assigned to \`${target}\`, so there's nothing to release.`,
   releasedByMaintainer: (maintainer, user) => `@${user}, @${maintainer} has unassigned you from this issue so someone else can comment \`/take\`. Still working on it? Just say so here.`,
   commandNotAlone: (user, command) => `@${user}, \`/${command}\` only works when it is alone on its line.`,
+  staleReminder: (user, remindDays, releaseDays) => {
+    const base = `@${user}, checking in \u2014 there hasn't been an update or linked pull request on this issue in ${remindDays} day${remindDays === 1 ? "" : "s"}. Are you still working on it? Reply here to keep it, or comment \`/release\` if you can't continue.`;
+    if (releaseDays === 0) return base;
+    const grace = releaseDays - remindDays;
+    return `${base} Without an update, it will be released automatically in ${grace} day${grace === 1 ? "" : "s"}.`;
+  },
+  staleReleased: (user, releaseDays) => `@${user}, since there hasn't been an update after the reminder (${releaseDays} day${releaseDays === 1 ? "" : "s"} total), you've been unassigned so someone else can comment \`/take\`. Still working on it? Feel free to re-claim anytime.`,
+  thanksFirstMerge: (user) => `@${user}, your first pull request here is merged. Thank you, and welcome! We hope to see you again.`,
   // Pull request checks
   checksHeading: "### RepoHerd checks",
   checksAllPassed: (user) => `@${user}, everything looks good. A maintainer will review your pull request soon. Thank you!`,
@@ -52027,12 +52035,21 @@ var CHECKS = [
 ];
 
 // src/config.ts
+var StaleClaimsSchema = external_exports.strictObject({
+  enabled: external_exports.boolean().default(false),
+  remind_after_days: external_exports.number().int().min(1).default(7),
+  release_after_days: external_exports.number().int().min(0).default(14)
+}).refine((stale) => stale.release_after_days === 0 || stale.release_after_days > stale.remind_after_days, {
+  message: "release_after_days must be 0 or greater than remind_after_days",
+  path: ["release_after_days"]
+});
 var ClaimsSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(true),
   max_per_user: external_exports.number().int().min(1).max(50).default(2),
   blocked_labels: external_exports.array(external_exports.string()).default([]),
   welcome_message: external_exports.string().max(500).optional(),
-  required_labels: external_exports.array(external_exports.string()).default([])
+  required_labels: external_exports.array(external_exports.string()).default([]),
+  stale: StaleClaimsSchema.prefault({})
 });
 var ChecksSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(true),
@@ -52051,12 +52068,16 @@ var PrSizeSchema = external_exports.strictObject({
 var ConflictsSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(false)
 });
+var ThankFirstMergeSchema = external_exports.strictObject({
+  enabled: external_exports.boolean().default(false)
+});
 var ConfigSchema = external_exports.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: external_exports.enum(["off", "shadow", "active"]).default("shadow"),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
+  thank_first_merge: ThankFirstMergeSchema.prefault({}),
   reviewers: external_exports.array(external_exports.string()).default([]),
   path_labels: external_exports.record(external_exports.string().min(1), external_exports.array(external_exports.string().min(1))).default({}),
   conflicts: ConflictsSchema.prefault({})
@@ -52123,6 +52144,17 @@ function toEvent(ctx) {
         changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
         baseBranch: String(pr.base?.ref ?? "")
       }
+    };
+  }
+  if (isPrEvent && p.action === "closed" && p.pull_request) {
+    const pr = p.pull_request;
+    return {
+      ...base,
+      kind: "pull_request_closed",
+      number: pr.number,
+      author: String(pr.user?.login ?? ""),
+      authorIsBot: pr.user?.type === "Bot",
+      merged: Boolean(pr.merged)
     };
   }
   return { ...base, kind: "unsupported", name: `${ctx.eventName}${p.action ? `.${p.action}` : ""}` };
@@ -52382,6 +52414,19 @@ async function runPrSize(event, config2, reader) {
   return actions;
 }
 
+// src/features/thanks.ts
+var MARKER = "<!-- repoherd:thank-first-merge -->";
+async function runThanks(event, config2, reader) {
+  if (!config2.thank_first_merge.enabled) return [];
+  if (event.kind !== "pull_request_closed" || !event.merged || event.authorIsBot) return [];
+  const earlier = (await reader.mergedPullRequestsBy(event.author)).filter((n) => n !== event.number);
+  if (earlier.length > 0) return [];
+  if (await reader.findBotComment(event.number, MARKER) !== null) return [];
+  return [{ type: "comment", issue: event.number, body: `${messages.thanksFirstMerge(event.author)}
+
+${MARKER}` }];
+}
+
 // src/features/reviewers.ts
 async function runReviewers(event, config2, _reader) {
   if (config2.reviewers.length === 0 || event.kind !== "pull_request") return [];
@@ -52414,6 +52459,84 @@ async function runPathLabels(event, config2, reader) {
     if (current.includes(label2)) continue;
     if (files.some((file2) => prefixes.some((prefix) => file2.startsWith(prefix)))) {
       actions.push({ type: "addLabel", issue: number4, label: label2 });
+    }
+  }
+  return actions;
+}
+
+// src/features/stale-claims.ts
+var DAY_MS = 24 * 60 * 60 * 1e3;
+var staleReminderMarker = (login) => `<!-- repoherd:stale-reminder:${login.toLowerCase()} -->`;
+function latestBotAssignmentMs(events, login) {
+  const target = login.toLowerCase();
+  let latest = null;
+  for (const event of events) {
+    if (event.kind !== "assigned" || event.assignee.toLowerCase() !== target) continue;
+    const ms = Date.parse(event.createdAt);
+    if (!Number.isFinite(ms)) continue;
+    if (!latest || ms >= latest.ms) {
+      latest = { ms, actorIsBot: event.actorIsBot };
+    }
+  }
+  return latest && latest.actorIsBot ? latest.ms : null;
+}
+function lastActivityMs(events, login, assignedAtMs) {
+  const target = login.toLowerCase();
+  let last = assignedAtMs;
+  for (const event of events) {
+    if (event.kind !== "commented" || event.author.toLowerCase() !== target) continue;
+    const ms = Date.parse(event.createdAt);
+    if (Number.isFinite(ms) && ms > last) last = ms;
+  }
+  return last;
+}
+function latestReminderAfterMs(events, login, afterMs) {
+  const marker2 = staleReminderMarker(login);
+  let latest = null;
+  for (const event of events) {
+    if (event.kind !== "commented" || !event.authorIsBot || !event.body.includes(marker2)) continue;
+    const ms = Date.parse(event.createdAt);
+    if (!Number.isFinite(ms) || ms <= afterMs) continue;
+    if (latest === null || ms > latest) latest = ms;
+  }
+  return latest;
+}
+async function runStaleClaims(event, config2, reader, now = Date.now()) {
+  const stale = config2.claims.stale;
+  if (event.kind !== "schedule" || !config2.claims.enabled || !stale.enabled) return [];
+  const remindMs = stale.remind_after_days * DAY_MS;
+  const graceMs = stale.release_after_days > 0 ? (stale.release_after_days - stale.remind_after_days) * DAY_MS : null;
+  const actions = [];
+  for (const item of await reader.openAssignedIssues()) {
+    const timeline = await reader.issueTimeline(item.number);
+    const botAssigned = [];
+    for (const login of item.assignees) {
+      const assignedAtMs = latestBotAssignmentMs(timeline, login);
+      if (assignedAtMs !== null) botAssigned.push({ login, assignedAtMs });
+    }
+    if (botAssigned.length === 0) continue;
+    if ((await reader.openPullRequestsClosing(item.number)).length > 0) continue;
+    for (const { login, assignedAtMs } of botAssigned) {
+      const activityMs = lastActivityMs(timeline, login, assignedAtMs);
+      const reminderMs = latestReminderAfterMs(timeline, login, activityMs);
+      if (reminderMs === null) {
+        if (now - activityMs >= remindMs) {
+          actions.push({
+            type: "comment",
+            issue: item.number,
+            body: `${messages.staleReminder(login, stale.remind_after_days, stale.release_after_days)}
+
+${staleReminderMarker(login)}`
+          });
+        }
+      } else if (graceMs !== null && now - reminderMs >= graceMs) {
+        actions.push({ type: "unassign", issue: item.number, login });
+        actions.push({
+          type: "comment",
+          issue: item.number,
+          body: messages.staleReleased(login, stale.release_after_days)
+        });
+      }
     }
   }
   return actions;
@@ -52514,6 +52637,52 @@ var OctokitGitHub = class {
       per_page: 100
     });
     return items.filter((i) => !i.pull_request).map((i) => i.number);
+  }
+  async openAssignedIssues() {
+    const items = await this.octokit.paginate(this.octokit.rest.issues.listForRepo, {
+      ...this.r,
+      state: "open",
+      per_page: 100
+    });
+    return items.filter((i) => !i.pull_request && (i.assignees?.length ?? 0) > 0).map((i) => ({
+      number: i.number,
+      assignees: (i.assignees ?? []).map((a) => a.login)
+    }));
+  }
+  async issueTimeline(issue3) {
+    const raw = await this.octokit.paginate(this.octokit.rest.issues.listEventsForTimeline, {
+      ...this.r,
+      issue_number: issue3,
+      per_page: 100
+    });
+    const events = [];
+    for (const item of raw) {
+      if (item.event === "assigned" && item.assignee?.login && typeof item.created_at === "string") {
+        events.push({
+          kind: "assigned",
+          assignee: String(item.assignee.login),
+          actorIsBot: item.actor?.type === "Bot",
+          createdAt: item.created_at
+        });
+      } else if (item.event === "commented" && typeof item.created_at === "string") {
+        const user = item.user ?? item.actor;
+        events.push({
+          kind: "commented",
+          author: String(user?.login ?? ""),
+          authorIsBot: user?.type === "Bot",
+          body: String(item.body ?? ""),
+          createdAt: item.created_at
+        });
+      }
+    }
+    return events;
+  }
+  async mergedPullRequestsBy(login) {
+    const { data } = await this.octokit.rest.search.issuesAndPullRequests({
+      q: `repo:${this.owner}/${this.repo} is:pr is:merged author:${login}`,
+      per_page: 2
+    });
+    return data.items.map((i) => i.number);
   }
   async pullRequestCommits(pr) {
     const commits = await this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
@@ -52632,8 +52801,10 @@ async function main() {
     ...await runClaims(event, config2, gh),
     ...await runChecks(event, config2, gh),
     ...await runPrSize(event, config2, gh),
+    ...await runThanks(event, config2, gh),
     ...await runPathLabels(event, config2, gh),
     ...await runConflicts(event, config2, gh),
+    ...await runStaleClaims(event, config2, gh),
     // Last: GitHub errors if a requested reviewer lacks repo access, and execute stops at the first failure.
     ...await runReviewers(event, config2, gh)
   ];

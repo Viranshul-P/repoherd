@@ -62,6 +62,24 @@ export const messages = {
     `Still working on it? Just say so here.`,
   commandNotAlone: (user: string, command: string) =>
     `@${user}, \`/${command}\` only works when it is alone on its line.`,
+  staleReminder: (user: string, remindDays: number, releaseDays: number) => {
+    const base =
+      `@${user}, checking in — there hasn't been an update or linked pull request on this issue in ${remindDays} day${remindDays === 1 ? "" : "s"}. ` +
+      `Are you still working on it? Reply here to keep it, or comment \`/release\` if you can't continue.`;
+    if (releaseDays === 0) return base;
+    const grace = releaseDays - remindDays;
+    return `${base} Without an update, it will be released automatically in ${grace} day${grace === 1 ? "" : "s"}.`;
+  },
+  staleReleased: (user: string, releaseDays: number) =>
+    `@${user}, since there hasn't been an update after the reminder (${releaseDays} day${releaseDays === 1 ? "" : "s"} total), ` +
+    `you've been unassigned so someone else can comment \`/take\`. Still working on it? Feel free to re-claim anytime.`,
+
+  thanksFirstMerge: (user: string) =>
+    `@${user}, your first pull request here is merged. Thank you, and welcome! We hope to see you again.`,
+
+  needsInfo: () =>
+    "Thanks for opening this issue! There isn't much to go on yet. Could you edit the description to say " +
+    "what happened, what you expected, and how to reproduce it? The `needs-info` label comes off once you do.",
 
   // Pull request checks
   checksHeading: "### RepoHerd checks",
