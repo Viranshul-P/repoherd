@@ -38,4 +38,4 @@ JSON
 
 RepoHerd reports one status, `repoherd/checks`. To block merging until it passes, add it as a required status check in your branch protection rule or ruleset.
 
-If you do that, also set `checks.skip_maintainers: false`. Otherwise pull requests by maintainers never get the status and can't be merged. Draft and bot pull requests don't get it either.
+RepoHerd doesn't check pull requests by bots, or by maintainers unless you set `checks.skip_maintainers: false`. Those get a passing status that says why they weren't checked, so they can still be merged. Drafts get no status until they're marked as ready for review.
