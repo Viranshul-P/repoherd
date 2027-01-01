@@ -1,24 +1,67 @@
 // Every user-facing string lives here, so wording stays consistent and can be translated later.
 
+/** Text from a pull request as inline code that can't break out of the summary table. */
+const code = (text: string) => `\`${text.replace(/[`|\s]+/g, " ")}\``;
+
 const list = (nums: number[]) => nums.map((n) => `#${n}`).join(", ");
 
+// A branch name can contain shell metacharacters, including single quotes.
+const shellQuote = (value: string) => `'${value.replaceAll("'", "'\"'\"'")}'`;
+
 export const messages = {
-  assigned: (user: string) =>
-    `@${user}, this issue is now assigned to you. Comment \`/release\` if you can't continue, that's completely fine.`,
+  missingDefaultBranch: "GitHub did not return the repository's default branch.",
+  missingPullCursor: "GitHub did not return a new cursor for the next page of pull requests.",
+  conflict: (repositoryUrl: string, baseRefName: string) =>
+    [
+      "This pull request has merge conflicts. Please rebase your branch on the latest base branch.",
+      "",
+      "With your pull request branch checked out and your changes committed, run in Bash:",
+      "",
+      "```bash",
+      `git fetch ${shellQuote(repositoryUrl)} ${shellQuote("refs/heads/" + baseRefName)} && git rebase FETCH_HEAD`,
+      "```",
+      "",
+      "If Git stops, resolve the conflicts, stage the resolved files with `git add`, and run `git rebase --continue` until the rebase finishes.",
+      "",
+      "Once it succeeds, push to your fork (assuming `origin` points to it):",
+      "",
+      "```bash",
+      "git push --force-with-lease origin HEAD",
+      "```",
+    ].join("\n"),
+  help: () => "Use `/take` to claim this issue or `/release` to give it back. Put one command on its own line.",
+  assigned: (user: string, welcomeMessage?: string) =>
+    `@${user}, this issue is now assigned to you. Comment \`/release\` if you can't continue, that's completely fine.` +
+    (welcomeMessage ? `\n\n${welcomeMessage}` : ""),
   released: (user: string) =>
     `@${user}, you've been unassigned. Thanks for letting us know! Someone else can now comment \`/take\`.`,
   alreadyYours: (user: string) => `@${user}, this issue is already assigned to you.`,
-  takenBy: (user: string, assignees: string[]) =>
-    `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. Please pick another open issue.`,
+  takenBy: (user: string, assignees: string[], owner: string, repo: string) =>
+    `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. ` +
+    `[Pick another open issue](https://github.com/${owner}/${repo}/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee).`,
   closed: (user: string) => `@${user}, this issue is closed, so it can't be taken.`,
-  isPullRequest: (user: string) => `@${user}, \`/take\` works on issues, not pull requests.`,
+  isPullRequest: (user: string) => `@${user}, these commands work on issues, not pull requests.`,
   blocked: (user: string, labels: string[]) =>
     `@${user}, issues labelled ${labels.map((l) => `\`${l}\``).join(", ")} can't be claimed with \`/take\`.`,
+  requiredLabels: (user: string, labels: string[]) =>
+    `@${user}, please pick an open issue with at least one of these labels: ${labels.map((l) => `\`${l}\``).join(", ")}.`,
   limit: (user: string, max: number, held: number[]) =>
     `@${user}, you already have ${held.length} open assigned issue${held.length === 1 ? "" : "s"} here (${list(held)}), and the limit is ${max}. ` +
     `Finish one, or comment \`/release\` on it, then try again.`,
   notAssigned: (user: string) => `@${user}, this issue isn't assigned to you, so there's nothing to release.`,
   bothCommands: (user: string) => `@${user}, that comment has both \`/take\` and \`/release\`. Please post just one.`,
+  severalReleases: (user: string) =>
+    `@${user}, that comment has more than one \`/release\`. Please post one per comment.`,
+  releaseOthersRefused: (user: string) =>
+    `@${user}, only maintainers can release someone else's claim. To give back your own, comment \`/release\` without a name.`,
+  // In backticks: this person has nothing to do with the issue, so don't notify them.
+  targetNotAssigned: (user: string, target: string) =>
+    `@${user}, this issue isn't assigned to \`${target}\`, so there's nothing to release.`,
+  releasedByMaintainer: (maintainer: string, user: string) =>
+    `@${user}, @${maintainer} has unassigned you from this issue so someone else can comment \`/take\`. ` +
+    `Still working on it? Just say so here.`,
+  commandNotAlone: (user: string, command: string) =>
+    `@${user}, \`/${command}\` only works when it is alone on its line.`,
 
   // Pull request checks
   checksHeading: "### RepoHerd checks",
@@ -28,11 +71,25 @@ export const messages = {
     `@${user}, thanks for the pull request! Please fix the items marked ❌ below. ` +
     `This comment updates itself when you push or edit the description.`,
   checksStatusPassed: "All RepoHerd checks passed",
+  checksStatusSkippedBot: "Not checked: opened by a bot",
+  checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
+  titleLengthOk: () => "Title looks good.",
+  titleTooShort: (min: number) =>
+    `Please describe the change in a title of at least ${min} character${min === 1 ? "" : "s"}.`,
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () =>
     "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
   maxChangedLinesOk: (changed: number, max: number) => `${changed} changed lines (limit: ${max}).`,
   maxChangedLinesTooMany: (changed: number, max: number) =>
     `This pull request changes ${changed} lines, over the limit of ${max}. Please split it into smaller pull requests.`,
+  targetBranchOk: (branch: string) => `Targets \`${branch}\`.`,
+  targetBranchWrong: (allowed: string[]) =>
+    `Target branch must be ${allowed.map((b) => `\`${b}\``).join(", ")}. Click Edit next to the title, then choose the base branch.`,
+  blockedFilesOk: () => "No blocked files changed.",
+  blockedFilesFound: (files: string[]) => {
+    const shown = files.slice(0, 5).map(code).join(", ");
+    const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
+    return `Blocked files changed: ${shown}${remaining}. To undo a change, run \`git checkout <base branch> -- <file>\`, or delete the file if it is new. Then commit and push.`;
+  },
 };
