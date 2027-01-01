@@ -1,27 +1,62 @@
-import { describe, expect, it } from "vitest";
-import { parseConfig } from "../src/config.js";
+import { describe, expect, it, vi } from "vitest";
+import { loadConfig, parseConfig } from "../src/config.js";
+import { fakeReader, prEvent } from "./fakes.js";
 
 describe("parseConfig", () => {
   it("uses safe defaults when there is no config file", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
-      claims: { enabled: true, max_per_user: 2, blocked_labels: [] },
+      claims: {
+        enabled: true,
+        max_per_user: 2,
+        blocked_labels: [],
+        required_labels: [],
+      },
       checks: {
         enabled: true,
         skip_maintainers: true,
-        linked_issue: { enabled: true },
-        blocked_files: { enabled: false, paths: [] },
+        linked_issue: {
+          enabled: true,
+        },
+        blocked_files: {
+          enabled: false,
+          paths: [],
+        },
+        title_length: {
+          enabled: false,
+          min_length: 10,
+        },
       },
-      pr_size: { enabled: false },
+      pr_size: {
+        enabled: false,
+      },
       path_labels: {},
+      conflicts: {
+        enabled: false,
+      },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
+  });
+
+  it("rejects a welcome message over 500 characters", () => {
+    const yaml = `claims:\n  welcome_message: ${"a".repeat(501)}`;
+    expect(() => parseConfig(yaml)).toThrow("welcome_message");
   });
 
   it("fills defaults inside a partial block", () => {
     const c = parseConfig("mode: active\nclaims:\n  max_per_user: 3");
     expect(c.mode).toBe("active");
-    expect(c.claims).toEqual({ enabled: true, max_per_user: 3, blocked_labels: [] });
+    expect(c.claims).toEqual({ enabled: true, max_per_user: 3, blocked_labels: [], required_labels: [] });
+  });
+
+  it("accepts required claim labels and rejects non-string entries", () => {
+    const c = parseConfig("claims:\n  required_labels: [SWoC27, help-wanted]");
+    expect(c.claims.required_labels).toEqual(["SWoC27", "help-wanted"]);
+    expect(() => parseConfig("claims:\n  required_labels: [123]")).toThrow(/claims\.required_labels/);
+  });
+
+  it.each([0, 1.5])("rejects a title minimum of %s", (min) => {
+    expect(() => parseConfig(`checks:\n  title_length:\n    min_length: ${min}`)).toThrow(/title_length\.min_length/);
   });
 
   it("accepts path label mappings", () => {
@@ -53,8 +88,37 @@ describe("parseConfig", () => {
   it("rejects typos and bad values with a readable message", () => {
     expect(() => parseConfig("mod: active")).toThrow(/Invalid repoherd config/);
     expect(() => parseConfig("mode: yolo")).toThrow(/mode/);
+    expect(() => parseConfig("conflicts:\n  enabled: sometimes")).toThrow(/conflicts\.enabled/);
+    expect(() => parseConfig("conflicts:\n  enabld: true")).toThrow(/conflicts/);
     expect(() => parseConfig("claims:\n  max_per_user: 0")).toThrow(/claims\.max_per_user/);
     expect(() => parseConfig("checks:\n  no_such_check: {}")).toThrow(/checks/);
     expect(() => parseConfig("checks:\n  linked_issue:\n    enabld: true")).toThrow(/linked_issue/);
+  });
+});
+
+describe("loadConfig", () => {
+  const schedule = { kind: "schedule", owner: "o", repo: "r" } as const;
+
+  it("looks up the actual default branch for schedules only", async () => {
+    const defaultBranch = vi.fn(async () => "master");
+    const readFile = vi.fn(async () => "conflicts:\n  enabled: true");
+    const reader = fakeReader({ defaultBranch, readFile });
+    expect((await loadConfig(schedule, "custom.yml", reader)).conflicts.enabled).toBe(true);
+    expect(readFile).toHaveBeenCalledWith("custom.yml", "master");
+    await loadConfig(prEvent(), "custom.yml", reader);
+    expect(readFile).toHaveBeenLastCalledWith("custom.yml", "main");
+    expect(defaultBranch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fall back to main if the lookup fails", async () => {
+    const readFile = vi.fn();
+    const reader = fakeReader({
+      readFile,
+      defaultBranch: async () => {
+        throw new Error("no access");
+      },
+    });
+    await expect(loadConfig(schedule, "custom.yml", reader)).rejects.toThrow("no access");
+    expect(readFile).not.toHaveBeenCalled();
   });
 });
