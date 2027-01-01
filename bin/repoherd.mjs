@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RepoHerd on your own machine. Plain JavaScript with no dependencies, so npx can run it directly.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const USAGE = `Usage:
@@ -16,7 +16,13 @@ const USAGE = `Usage:
 
   repoherd clean <pull request number>
       Removes the folder created by "repoherd review" using git worktree remove.
-      Refuses if there are unsaved changes.`;
+      Refuses if there are unsaved changes.
+
+  repoherd --help | -h | help
+      Shows this help message.
+
+  repoherd --version
+      Prints the RepoHerd version.`;
 
 // The README shows the same workflow; a test keeps the two equal.
 const WORKFLOW = `name: repoherd
@@ -104,9 +110,20 @@ function clean(pr) {
 }
 
 const [command, ...args] = process.argv.slice(2);
+const isHelp = (command === "--help" || command === "-h" || command === "help") && args.length === 0;
+const isVersion = command === "--version" && args.length === 0;
 const isInit = command === "init" && args.length === 0;
 const isReview = command === "review" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length <= 2;
 const isClean = command === "clean" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length === 1;
+if (isHelp) {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (isVersion) {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  console.log(pkg.version);
+  process.exit(0);
+}
 if (!isInit && !isReview && !isClean) {
   console.error(USAGE);
   process.exit(1);

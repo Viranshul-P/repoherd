@@ -9,7 +9,7 @@ export type Event =
       defaultBranch: string;
       issueNumber: number;
       isPullRequest: boolean;
-      comment: { body: string; author: string; authorIsBot: boolean };
+      comment: { body: string; author: string; authorIsBot: boolean; authorIsMaintainer: boolean };
     }
   | {
       kind: "pull_request";
@@ -50,6 +50,7 @@ export function toEvent(ctx: RawContext): Event {
         body: String(p.comment.body ?? ""),
         author: String(p.comment.user?.login ?? ""),
         authorIsBot: p.comment.user?.type === "Bot",
+        authorIsMaintainer: MAINTAINER_ROLES.includes(p.comment.author_association),
       },
     };
   }

@@ -51727,22 +51727,33 @@ function date4(params) {
 // src/messages.ts
 var list = (nums) => nums.map((n) => `#${n}`).join(", ");
 var messages = {
+  help: () => "Use `/take` to claim this issue or `/release` to give it back. Put one command on its own line.",
   assigned: (user) => `@${user}, this issue is now assigned to you. Comment \`/release\` if you can't continue, that's completely fine.`,
   released: (user) => `@${user}, you've been unassigned. Thanks for letting us know! Someone else can now comment \`/take\`.`,
   alreadyYours: (user) => `@${user}, this issue is already assigned to you.`,
-  takenBy: (user, assignees) => `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. Please pick another open issue.`,
+  takenBy: (user, assignees, owner, repo) => `@${user}, this issue is already assigned to ${assignees.map((a) => `@${a}`).join(", ")}. [Pick another open issue](https://github.com/${owner}/${repo}/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee).`,
   closed: (user) => `@${user}, this issue is closed, so it can't be taken.`,
-  isPullRequest: (user) => `@${user}, \`/take\` works on issues, not pull requests.`,
+  isPullRequest: (user) => `@${user}, these commands work on issues, not pull requests.`,
   blocked: (user, labels) => `@${user}, issues labelled ${labels.map((l) => `\`${l}\``).join(", ")} can't be claimed with \`/take\`.`,
   limit: (user, max, held) => `@${user}, you already have ${held.length} open assigned issue${held.length === 1 ? "" : "s"} here (${list(held)}), and the limit is ${max}. Finish one, or comment \`/release\` on it, then try again.`,
   notAssigned: (user) => `@${user}, this issue isn't assigned to you, so there's nothing to release.`,
   bothCommands: (user) => `@${user}, that comment has both \`/take\` and \`/release\`. Please post just one.`,
+  severalReleases: (user) => `@${user}, that comment has more than one \`/release\`. Please post one per comment.`,
+  releaseOthersRefused: (user) => `@${user}, only maintainers can release someone else's claim. To give back your own, comment \`/release\` without a name.`,
+  // In backticks: this person has nothing to do with the issue, so don't notify them.
+  targetNotAssigned: (user, target) => `@${user}, this issue isn't assigned to \`${target}\`, so there's nothing to release.`,
+  releasedByMaintainer: (maintainer, user) => `@${user}, @${maintainer} has unassigned you from this issue so someone else can comment \`/take\`. Still working on it? Just say so here.`,
+  commandNotAlone: (user, command) => `@${user}, \`/${command}\` only works when it is alone on its line.`,
   // Pull request checks
   checksHeading: "### RepoHerd checks",
   checksAllPassed: (user) => `@${user}, everything looks good. A maintainer will review your pull request soon. Thank you!`,
   checksSomeFailed: (user) => `@${user}, thanks for the pull request! Please fix the items marked \u274C below. This comment updates itself when you push or edit the description.`,
   checksStatusPassed: "All RepoHerd checks passed",
+  checksStatusSkippedBot: "Not checked: opened by a bot",
+  checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
   checksStatusFailed: (failed) => `Failing: ${failed.join(", ")}`,
+  titleLengthOk: () => "Title looks good.",
+  titleTooShort: (min) => `Please describe the change in a title of at least ${min} character${min === 1 ? "" : "s"}.`,
   linkedIssueFound: (issues) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () => "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description."
 };
@@ -51763,8 +51774,21 @@ var linkedIssue = defineCheck({
   }
 });
 
+// src/checks/title-length.ts
+var titleLength = defineCheck({
+  id: "title_length",
+  title: "Title length",
+  config: external_exports.strictObject({
+    enabled: external_exports.boolean().default(false),
+    min_length: external_exports.number().int().min(1).default(10)
+  }),
+  async run(pr, config2) {
+    return pr.title.trim().length >= config2.min_length ? { passed: true, message: messages.titleLengthOk() } : { passed: false, message: messages.titleTooShort(config2.min_length) };
+  }
+});
+
 // src/checks/index.ts
-var CHECKS = [linkedIssue];
+var CHECKS = [linkedIssue, titleLength];
 
 // src/config.ts
 var ClaimsSchema = external_exports.strictObject({
@@ -51817,7 +51841,8 @@ function toEvent(ctx) {
       comment: {
         body: String(p.comment.body ?? ""),
         author: String(p.comment.user?.login ?? ""),
-        authorIsBot: p.comment.user?.type === "Bot"
+        authorIsBot: p.comment.user?.type === "Bot",
+        authorIsMaintainer: MAINTAINER_ROLES.includes(p.comment.author_association)
       }
     };
   }
@@ -51848,15 +51873,17 @@ var CHECKS_MARKER = "<!-- repoherd:checks -->";
 var STATUS_CONTEXT = "repoherd/checks";
 async function runChecks(event, config2, reader) {
   if (event.kind !== "pull_request" || !config2.checks.enabled) return [];
-  if (event.isDraft || event.authorIsBot) return [];
+  if (event.isDraft) return [];
   const { pr } = event;
-  if (config2.checks.skip_maintainers && pr.authorIsMaintainer) return [];
-  const ran = [];
-  for (const check2 of CHECKS) {
-    const checkConfig = config2.checks[check2.id];
-    if (checkConfig.enabled) ran.push({ check: check2, result: await check2.run(pr, checkConfig, reader) });
+  const configOf = (check2) => config2.checks[check2.id];
+  const enabled = CHECKS.filter((check2) => configOf(check2).enabled);
+  if (enabled.length === 0) return [];
+  const skipped = event.authorIsBot ? messages.checksStatusSkippedBot : config2.checks.skip_maintainers && pr.authorIsMaintainer ? messages.checksStatusSkippedMaintainer : null;
+  if (skipped !== null) {
+    return [{ type: "status", sha: pr.headSha, state: "success", description: skipped, context: STATUS_CONTEXT }];
   }
-  if (ran.length === 0) return [];
+  const ran = [];
+  for (const check2 of enabled) ran.push({ check: check2, result: await check2.run(pr, configOf(check2), reader) });
   const failed = ran.filter((r) => !r.result.passed).map((r) => r.check.title);
   const actions = [
     {
@@ -51890,20 +51917,108 @@ function renderSummary(author, ran) {
 }
 
 // src/commands.ts
-var COMMANDS = ["take", "release"];
-function parseCommands(body) {
-  const found = /* @__PURE__ */ new Set();
-  let inFence = false;
+var COMMANDS = ["take", "release", "help"];
+var RELEASE_USER = /^\/release[ \t]+@((?=.{1,39}$)[a-z\d]+(?:-[a-z\d]+)*)$/i;
+function findClosingBackticks(line, start, count) {
+  let i = start;
+  while (i < line.length) {
+    if (line[i] === "`") {
+      let end = i;
+      while (end < line.length && line[end] === "`") end++;
+      if (end - i === count) return i;
+      i = end;
+    } else {
+      i++;
+    }
+  }
+  return -1;
+}
+function commandLines(body) {
+  const lines = [];
+  let fenceChar = null;
+  let fenceLen = 0;
+  let inHtmlComment = false;
   for (const line of body.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (/^(```|~~~)/.test(trimmed)) {
-      inFence = !inFence;
+    if (fenceChar !== null) {
+      const trimmed2 = line.trim();
+      if (trimmed2.length >= fenceLen && [...trimmed2].every((ch) => ch === fenceChar)) {
+        fenceChar = null;
+        fenceLen = 0;
+      }
       continue;
     }
-    if (inFence || /^( {4}|\t)/.test(line) || trimmed.startsWith(">")) continue;
-    const match = /^\/([a-z]+)$/i.exec(trimmed);
-    const name = match?.[1]?.toLowerCase();
-    if (name && COMMANDS.includes(name)) found.add(name);
+    let cleaned = "";
+    let i = 0;
+    while (i < line.length) {
+      if (inHtmlComment) {
+        const end = line.indexOf("-->", i);
+        if (end === -1) {
+          i = line.length;
+        } else {
+          inHtmlComment = false;
+          i = end + 3;
+        }
+      } else if (line[i] === "`") {
+        let tickEnd = i;
+        while (tickEnd < line.length && line[tickEnd] === "`") tickEnd++;
+        const tickCount = tickEnd - i;
+        const closeIdx = findClosingBackticks(line, tickEnd, tickCount);
+        if (closeIdx !== -1) {
+          cleaned += line.slice(i, closeIdx + tickCount);
+          i = closeIdx + tickCount;
+        } else {
+          cleaned += line.slice(i, tickEnd);
+          i = tickEnd;
+        }
+      } else if (line.startsWith("<!--", i)) {
+        inHtmlComment = true;
+        i += 4;
+      } else {
+        const nextTick = line.indexOf("`", i);
+        const nextComment = line.indexOf("<!--", i);
+        let next = line.length;
+        if (nextTick !== -1 && nextTick < next) next = nextTick;
+        if (nextComment !== -1 && nextComment < next) next = nextComment;
+        cleaned += line.slice(i, next);
+        i = next;
+      }
+    }
+    const trimmed = cleaned.trim();
+    if (!trimmed) continue;
+    const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed);
+    const fence = fenceMatch?.[1];
+    if (fence) {
+      fenceChar = fence[0];
+      fenceLen = fence.length;
+      continue;
+    }
+    if (/^( {4}|\t)/.test(cleaned) || trimmed.startsWith(">")) continue;
+    lines.push(trimmed);
+  }
+  return lines;
+}
+function toCommand(word) {
+  const name = word?.toLowerCase();
+  return COMMANDS.find((c) => c === name);
+}
+function parseCommands(body) {
+  const found = /* @__PURE__ */ new Map();
+  for (const line of commandLines(body)) {
+    const target = RELEASE_USER.exec(line)?.[1];
+    if (target) {
+      found.set(`release @${target.toLowerCase()}`, { name: "release", target });
+      continue;
+    }
+    const name = toCommand(/^\/([a-z]+)$/i.exec(line)?.[1]);
+    if (name) found.set(name, { name });
+  }
+  return [...found.values()];
+}
+function parseCommandHints(body) {
+  const found = /* @__PURE__ */ new Set();
+  for (const line of commandLines(body)) {
+    const name = toCommand(/^\/([a-z]+)(?![\w/-]).+$/i.exec(line)?.[1]);
+    if (name) found.add(name);
   }
   return [...found];
 }
@@ -51913,21 +52028,36 @@ var same = (a, b) => a.toLowerCase() === b.toLowerCase();
 async function runClaims(event, config2, reader) {
   if (!config2.claims.enabled || event.kind !== "issue_comment" || event.comment.authorIsBot) return [];
   const commands = parseCommands(event.comment.body);
-  if (commands.length === 0) return [];
+  const command = commands[0];
   const user = event.comment.author;
   const n = event.issueNumber;
   const reply = (body) => [{ type: "comment", issue: n, body }];
+  if (!command) {
+    const [hint] = parseCommandHints(event.comment.body);
+    if (!hint) return [];
+    return reply(event.isPullRequest ? messages.isPullRequest(user) : messages.commandNotAlone(user, hint));
+  }
   if (event.isPullRequest) return reply(messages.isPullRequest(user));
-  if (commands.length > 1) return reply(messages.bothCommands(user));
+  if (commands.some((c) => c.name === "help")) return reply(messages.help());
+  if (commands.length > 1) {
+    return reply(commands.some((c) => c.name === "take") ? messages.bothCommands(user) : messages.severalReleases(user));
+  }
+  if (command.target && !event.comment.authorIsMaintainer) return reply(messages.releaseOthersRefused(user));
   const issue3 = await reader.issue(n);
   const mine = issue3.assignees.some((a) => same(a, user));
-  if (commands[0] === "release") {
+  if (command.target) {
+    const { target } = command;
+    const assignee = issue3.assignees.find((a) => same(a, target));
+    if (!assignee) return reply(messages.targetNotAssigned(user, target));
+    return [{ type: "unassign", issue: n, login: assignee }, ...reply(messages.releasedByMaintainer(user, assignee))];
+  }
+  if (command.name === "release") {
     if (!mine) return reply(messages.notAssigned(user));
     return [{ type: "unassign", issue: n, login: user }, ...reply(messages.released(user))];
   }
   if (issue3.state === "closed") return reply(messages.closed(user));
   if (mine) return reply(messages.alreadyYours(user));
-  if (issue3.assignees.length > 0) return reply(messages.takenBy(user, issue3.assignees));
+  if (issue3.assignees.length > 0) return reply(messages.takenBy(user, issue3.assignees, event.owner, event.repo));
   const blocked = issue3.labels.filter((l) => config2.claims.blocked_labels.some((b) => same(b, l)));
   if (blocked.length > 0) return reply(messages.blocked(user, blocked));
   const held = (await reader.openIssuesAssignedTo(user)).filter((i) => i !== n);

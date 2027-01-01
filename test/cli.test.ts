@@ -63,6 +63,7 @@ describe("repoherd review", () => {
   it("shows the usage for anything it doesn't understand", () => {
     for (const args of [
       [],
+      ["unknown"],
       ["review"],
       ["review", "0"],
       ["review", "--force"],
@@ -71,11 +72,31 @@ describe("repoherd review", () => {
       ["clean", "7", "x"],
       ["init", "x"],
       ["review", "7", "origin", "x"],
+      ["--help", "extra"],
+      ["--version", "extra"],
     ]) {
       const result = run(...args);
       expect(result.status).toBe(1);
+      expect(result.stdout).toBe("");
       expect(result.stderr).toContain("Usage:");
     }
+  });
+});
+
+describe("repoherd help and version", () => {
+  it.each(["--help", "-h", "help"])("prints usage to stdout and exits 0 for %s", (flag) => {
+    const result = run(flag);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("Usage:");
+  });
+
+  it("prints the package.json version to stdout and exits 0 for --version", () => {
+    const { version } = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
+    const result = run("--version");
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout.trim()).toBe(version);
   });
 });
 
