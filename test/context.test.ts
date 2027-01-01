@@ -5,6 +5,10 @@ const repo = { owner: "o", repo: "r" };
 const payload = (extra: object) => ({ repository: { default_branch: "trunk" }, ...extra });
 
 describe("toEvent", () => {
+  it("maps a schedule without guessing the default branch from an empty payload", () => {
+    expect(toEvent({ eventName: "schedule", repo, payload: {} })).toEqual({ kind: "schedule", ...repo });
+  });
+
   it("maps a new issue comment", () => {
     const e = toEvent({
       eventName: "issue_comment",
@@ -22,7 +26,7 @@ describe("toEvent", () => {
       defaultBranch: "trunk",
       issueNumber: 5,
       isPullRequest: false,
-      comment: { body: "/take", author: "alice", authorIsBot: false },
+      comment: { body: "/take", author: "alice", authorIsBot: false, authorIsMaintainer: false },
     });
   });
 
@@ -37,6 +41,25 @@ describe("toEvent", () => {
       }),
     });
     expect(e.kind === "issue_comment" && e.isPullRequest && e.comment.authorIsBot).toBe(true);
+  });
+
+  it("knows whether a comment comes from a maintainer", () => {
+    const comment = (association?: string) =>
+      toEvent({
+        eventName: "issue_comment",
+        repo,
+        payload: payload({
+          action: "created",
+          issue: { number: 5 },
+          comment: { body: "x", author_association: association, user: { login: "alice" } },
+        }),
+      });
+    for (const role of ["OWNER", "MEMBER", "COLLABORATOR"]) {
+      expect(comment(role)).toMatchObject({ comment: { authorIsMaintainer: true } });
+    }
+    for (const role of ["CONTRIBUTOR", "NONE", undefined]) {
+      expect(comment(role)).toMatchObject({ comment: { authorIsMaintainer: false } });
+    }
   });
 
   it("ignores edited comments and other events", () => {
@@ -66,6 +89,7 @@ describe("toEvent", () => {
           author_association: "FIRST_TIME_CONTRIBUTOR",
           user: { login: "bob", type: "User" },
           head: { sha: "deadbeef" },
+          base: { ref: "dev" },
           additions: 12,
           deletions: 3,
         },
@@ -86,6 +110,7 @@ describe("toEvent", () => {
         authorIsMaintainer: false,
         headSha: "deadbeef",
         changedLines: 15,
+        baseBranch: "dev",
       },
     });
   });
