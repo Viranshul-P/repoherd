@@ -120,6 +120,7 @@ RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If som
 | `target_branch`     | The pull request targets one of the `allowed` base branches.                                                                         | `enabled`, `allowed` (`[main]`)                                      | off     |
 | `blocked_files`     | No configured blocked paths are changed.                                                                                             | `enabled`, `paths`                                                   | off     |
 | `title_length`      | The trimmed title meets the minimum length.                                                                                          | `enabled`, `min_length` (positive integer, default 10)               | off     |
+| `work_in_progress`  | Fails while the title contains WIP or do not merge.                                                                                  | `enabled`                                                            | off     |
 
 GitHub only lists the first 250 commits of a pull request, so `signed_off` skips commits beyond that limit.
 For example, require contributors to describe their changes and how they tested them:

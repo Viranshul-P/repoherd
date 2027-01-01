@@ -99,6 +99,8 @@ export const messages = {
   tooManyOpenPrs: (numbers: number[], max: number) =>
     `Your open pull requests (${list(numbers)}) exceed the limit of ${max}. Please finish one first.`,
   titleLengthOk: () => "Title looks good.",
+  workInProgress:
+    "This pull request is marked as work in progress. Remove it from the title when it is ready for review, or change the pull request to a draft while you finish it.",
   titleTooShort: (min: number) =>
     `Please describe the change in a title of at least ${min} character${min === 1 ? "" : "s"}.`,
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,

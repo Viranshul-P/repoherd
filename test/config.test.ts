@@ -60,6 +60,9 @@ describe("parseConfig", () => {
           enabled: false,
           min_length: 10,
         },
+        work_in_progress: {
+          enabled: false,
+        },
       },
       pr_size: {
         enabled: false,
