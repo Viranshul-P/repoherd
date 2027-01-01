@@ -107,19 +107,20 @@ Disabled by default. When `claims.stale.enabled` is `true` and your workflow inc
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check               | What it checks                                                                                                                       | Options                                                              | Default |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------- |
-| `linked_issue`      | The pull request closes at least one issue in the repository.                                                                        | `enabled`                                                            | on      |
-| `signed_off`        | Every non-merge commit has a `Signed-off-by: Name <email>` line. Use `git commit -s` to add it.                                      | `enabled`                                                            | off     |
-| `max_open_prs`      | The author has at most `max` open pull requests here, including this one.                                                            | `enabled`, `max` (1 to 50)                                           | off, 3  |
-| `source_branch`     | Pull requests from a fork do not come from `main`/`master`.                                                                          | `enabled`, `blocked`                                                 | off     |
-| `duplicate_pr`      | No other open pull request, drafts included, closes the same issue.                                                                  | `enabled`                                                            | off     |
-| `author_assigned`   | The author is assigned to every issue the pull request closes. Passes when no issue is linked; use `linked_issue` to require a link. | `enabled`                                                            | off     |
-| `template_filled`   | The required Markdown headings exist and contain content beyond comments or whitespace.                                              | `enabled`, `required_sections` (list of heading texts, default `[]`) | off     |
-| `max_changed_lines` | The pull request changes at most `max` lines (added plus deleted). Lock files and generated files count too.                         | `enabled`, `max` (500)                                               | off     |
-| `target_branch`     | The pull request targets one of the `allowed` base branches.                                                                         | `enabled`, `allowed` (`[main]`)                                      | off     |
-| `blocked_files`     | No configured blocked paths are changed.                                                                                             | `enabled`, `paths`                                                   | off     |
-| `title_length`      | The trimmed title meets the minimum length.                                                                                          | `enabled`, `min_length` (positive integer, default 10)               | off     |
+| Check                | What it checks                                                                                                                       | Options                                                              | Default |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------- |
+| `linked_issue`       | The pull request closes at least one issue in the repository.                                                                        | `enabled`                                                            | on      |
+| `signed_off`         | Every non-merge commit has a `Signed-off-by: Name <email>` line. Use `git commit -s` to add it.                                      | `enabled`                                                            | off     |
+| `max_open_prs`       | The author has at most `max` open pull requests here, including this one.                                                            | `enabled`, `max` (1 to 50)                                           | off, 3  |
+| `source_branch`      | Pull requests from a fork do not come from `main`/`master`.                                                                          | `enabled`, `blocked`                                                 | off     |
+| `duplicate_pr`       | No other open pull request, drafts included, closes the same issue.                                                                  | `enabled`                                                            | off     |
+| `author_assigned`    | The author is assigned to every issue the pull request closes. Passes when no issue is linked; use `linked_issue` to require a link. | `enabled`                                                            | off     |
+| `template_filled`    | The required Markdown headings exist and contain content beyond comments or whitespace.                                              | `enabled`, `required_sections` (list of heading texts, default `[]`) | off     |
+| `max_changed_lines`  | The pull request changes at most `max` lines (added plus deleted). Lock files and generated files count too.                         | `enabled`, `max` (500)                                               | off     |
+| `target_branch`      | The pull request targets one of the `allowed` base branches.                                                                         | `enabled`, `allowed` (`[main]`)                                      | off     |
+| `blocked_files`      | No configured blocked paths are changed.                                                                                             | `enabled`, `paths`                                                   | off     |
+| `title_length`       | The trimmed title meets the minimum length.                                                                                          | `enabled`, `min_length` (positive integer, default 10)               | off     |
+| `description_length` | The pull request description has enough characters after stripping HTML comments.                                                    | `enabled`, `min_length` (default `30`)                               | off     |
 
 GitHub only lists the first 250 commits of a pull request, so `signed_off` skips commits beyond that limit.
 For example, require contributors to describe their changes and how they tested them:
@@ -129,9 +130,7 @@ checks:
   template_filled:
     enabled: true
     required_sections: ["What changed", "How I tested it"]
-```
 
-Heading names are matched without regard to case or surrounding whitespace. Any Markdown heading level is accepted; each section ends at the next heading. HTML comments do not count as content. An empty list means nothing is required.
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 

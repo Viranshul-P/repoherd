@@ -1,6 +1,7 @@
 import { duplicatePr } from "./duplicate-pr.js";
 import { authorAssigned } from "./author-assigned.js";
 import { blockedFiles } from "./blocked-files.js";
+import { descriptionLength } from "./description-length.js";
 import { linkedIssue } from "./linked-issue.js";
 import { signedOff } from "./signed-off.js";
 import { maxOpenPrs } from "./max-open-prs.js";
@@ -27,4 +28,5 @@ export const CHECKS: Check<any>[] = [
   targetBranch,
   blockedFiles,
   titleLength,
+  descriptionLength,
 ];
