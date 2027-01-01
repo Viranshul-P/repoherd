@@ -61,6 +61,9 @@ describe("parseConfig", () => {
         small_max: 50,
         medium_max: 250,
       },
+      kind_labels: {
+        enabled: false,
+      },
       reviewers: [],
       path_labels: {},
       conflicts: {
@@ -129,6 +132,13 @@ describe("parseConfig", () => {
     expect(() => parseConfig("checks:\n  template_filled:\n    required_sections: ['  ']")).toThrow(
       /required_sections/,
     );
+  });
+
+  it("allows enabling kind_labels explicitly and rejects invalid values", () => {
+    const c = parseConfig("kind_labels:\n  enabled: true");
+    expect(c.kind_labels).toEqual({ enabled: true });
+    expect(() => parseConfig("kind_labels:\n  enabled: yes")).toThrow(/kind_labels\.enabled/);
+    expect(() => parseConfig("kind_labels:\n  enabld: true")).toThrow(/kind_labels/);
   });
 
   it("allows enabling author_assigned explicitly", () => {

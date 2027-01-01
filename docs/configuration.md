@@ -36,6 +36,9 @@ pr_size:
   small_max: 50
   medium_max: 250
 
+kind_labels:
+  enabled: true # default false
+
 reviewers: # turn-taking PR reviewer rotation (default empty / off)
   - alice
   - bob
@@ -124,6 +127,14 @@ and `small_max` must be less than `medium_max`.
 
 The small and medium limits are inclusive. Pull requests exceeding
 `medium_max` receive the `size: L` label.
+
+## Kind labels: `kind_labels`
+
+Adds one label to each pull request based on the riskiest file it changes, and updates it when files change: `kind: docs`, `kind: tests`, `kind: code`, or `kind: sensitive`.
+
+- `kind_labels.enabled` defaults to `false`.
+- Pull requests with only Markdown/reStructuredText/AsciiDoc documentation get `kind: docs`; test files add up to `kind: tests`; other source files add up to `kind: code`; `.github/` files and dependency manifests or lockfiles get `kind: sensitive`.
+- Bot pull requests are ignored.
 
 ## Reviewers: `reviewers`
 

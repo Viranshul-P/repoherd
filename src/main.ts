@@ -6,6 +6,7 @@ import { toEvent } from "./context.js";
 import { runChecks } from "./features/checks.js";
 import { runClaims } from "./features/claims.js";
 import { runConflicts } from "./features/conflicts.js";
+import { runKindLabels } from "./features/kind-labels.js";
 import { runPrSize } from "./features/pr-size.js";
 import { runReviewers } from "./features/reviewers.js";
 import { runPathLabels } from "./features/path-labels.js";
@@ -30,6 +31,7 @@ async function main(): Promise<void> {
     ...(await runClaims(event, config, gh)),
     ...(await runChecks(event, config, gh)),
     ...(await runPrSize(event, config, gh)),
+    ...(await runKindLabels(event, config, gh)),
     ...(await runPathLabels(event, config, gh)),
     ...(await runConflicts(event, config, gh)),
     // Last: GitHub errors if a requested reviewer lacks repo access, and execute stops at the first failure.

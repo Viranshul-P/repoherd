@@ -36,12 +36,17 @@ const ConflictsSchema = z.strictObject({
   enabled: z.boolean().default(false),
 });
 
+const KindLabelsSchema = z.strictObject({
+  enabled: z.boolean().default(false),
+});
+
 export const ConfigSchema = z.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: z.enum(["off", "shadow", "active"]).default("shadow"),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
+  kind_labels: KindLabelsSchema.prefault({}),
   reviewers: z.array(z.string()).default([]),
   path_labels: z.record(z.string().min(1), z.array(z.string().min(1))).default({}),
   conflicts: ConflictsSchema.prefault({}),
