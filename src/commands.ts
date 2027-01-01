@@ -1,16 +1,86 @@
-export const COMMANDS = ["take", "release"] as const;
+export const COMMANDS = ["take", "release", "help"] as const;
 export type Command = (typeof COMMANDS)[number];
 
-function nonCodeLines(body: string): string[] {
+function findClosingBackticks(line: string, start: number, count: number): number {
+  let i = start;
+  while (i < line.length) {
+    if (line[i] === "`") {
+      let end = i;
+      while (end < line.length && line[end] === "`") end++;
+      if (end - i === count) return i;
+      i = end;
+    } else {
+      i++;
+    }
+  }
+  return -1;
+}
+
+/** Trimmed lines of a comment outside code blocks, HTML comments, block quotes and indented code. */
+function commandLines(body: string): string[] {
   const lines: string[] = [];
-  let inFence = false;
+  let fenceChar: "`" | "~" | null = null;
+  let fenceLen = 0;
+  let inHtmlComment = false;
+
   for (const line of body.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (/^(```|~~~)/.test(trimmed)) {
-      inFence = !inFence;
+    if (fenceChar !== null) {
+      const trimmed = line.trim();
+      if (trimmed.length >= fenceLen && [...trimmed].every((ch) => ch === fenceChar)) {
+        fenceChar = null;
+        fenceLen = 0;
+      }
       continue;
     }
-    if (inFence || /^( {4}|\t)/.test(line) || trimmed.startsWith(">")) continue;
+
+    let cleaned = "";
+    let i = 0;
+    while (i < line.length) {
+      if (inHtmlComment) {
+        const end = line.indexOf("-->", i);
+        if (end === -1) {
+          i = line.length;
+        } else {
+          inHtmlComment = false;
+          i = end + 3;
+        }
+      } else if (line[i] === "`") {
+        let tickEnd = i;
+        while (tickEnd < line.length && line[tickEnd] === "`") tickEnd++;
+        const tickCount = tickEnd - i;
+        const closeIdx = findClosingBackticks(line, tickEnd, tickCount);
+        if (closeIdx !== -1) {
+          cleaned += line.slice(i, closeIdx + tickCount);
+          i = closeIdx + tickCount;
+        } else {
+          cleaned += line.slice(i, tickEnd);
+          i = tickEnd;
+        }
+      } else if (line.startsWith("<!--", i)) {
+        inHtmlComment = true;
+        i += 4;
+      } else {
+        const nextTick = line.indexOf("`", i);
+        const nextComment = line.indexOf("<!--", i);
+        let next = line.length;
+        if (nextTick !== -1 && nextTick < next) next = nextTick;
+        if (nextComment !== -1 && nextComment < next) next = nextComment;
+        cleaned += line.slice(i, next);
+        i = next;
+      }
+    }
+
+    const trimmed = cleaned.trim();
+    if (!trimmed) continue;
+
+    const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed);
+    const fence = fenceMatch?.[1];
+    if (fence) {
+      fenceChar = fence[0] as "`" | "~";
+      fenceLen = fence.length;
+      continue;
+    }
+    if (/^( {4}|\t)/.test(cleaned) || trimmed.startsWith(">")) continue;
     lines.push(trimmed);
   }
   return lines;
@@ -18,7 +88,7 @@ function nonCodeLines(body: string): string[] {
 
 function matchCommand(pattern: RegExp, body: string): Command[] {
   const found = new Set<Command>();
-  for (const line of nonCodeLines(body)) {
+  for (const line of commandLines(body)) {
     const match = pattern.exec(line);
     const name = match?.[1]?.toLowerCase();
     if (name && (COMMANDS as readonly string[]).includes(name)) found.add(name as Command);

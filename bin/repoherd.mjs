@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RepoHerd on your own machine. Plain JavaScript with no dependencies, so npx can run it directly.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const USAGE = `Usage:
@@ -12,7 +12,13 @@ const USAGE = `Usage:
 
   repoherd review <pull request number> [remote]
       Opens a pull request in its own folder (a git worktree), next to your repository.
-      Your current branch and unsaved work stay untouched. The default remote is "origin".`;
+      Your current branch and unsaved work stay untouched. The default remote is "origin".
+
+  repoherd --help | -h | help
+      Shows this help message.
+
+  repoherd --version
+      Prints the RepoHerd version.`;
 
 // The README shows the same workflow; a test keeps the two equal.
 const WORKFLOW = `name: repoherd
@@ -91,8 +97,19 @@ When you're done: git worktree remove "${folder}"`);
 }
 
 const [command, ...args] = process.argv.slice(2);
+const isHelp = (command === "--help" || command === "-h" || command === "help") && args.length === 0;
+const isVersion = command === "--version" && args.length === 0;
 const isInit = command === "init" && args.length === 0;
 const isReview = command === "review" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length <= 2;
+if (isHelp) {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (isVersion) {
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  console.log(pkg.version);
+  process.exit(0);
+}
 if (!isInit && !isReview) {
   console.error(USAGE);
   process.exit(1);

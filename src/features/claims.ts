@@ -7,7 +7,7 @@ import { messages as m } from "../messages.js";
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** /take and /release on issues, with a per-person claim limit. */
+/** /help, /take and /release on issues, with a per-person claim limit. */
 export async function runClaims(event: Event, config: Config, reader: Reader): Promise<PlannedAction[]> {
   if (!config.claims.enabled || event.kind !== "issue_comment" || event.comment.authorIsBot) return [];
 
@@ -23,6 +23,7 @@ export async function runClaims(event: Event, config: Config, reader: Reader): P
   }
 
   if (event.isPullRequest) return reply(m.isPullRequest(user));
+  if (commands.includes("help")) return reply(m.help());
   if (commands.length > 1) return reply(m.bothCommands(user));
 
   const issue = await reader.issue(n);
@@ -36,7 +37,7 @@ export async function runClaims(event: Event, config: Config, reader: Reader): P
   // /take
   if (issue.state === "closed") return reply(m.closed(user));
   if (mine) return reply(m.alreadyYours(user));
-  if (issue.assignees.length > 0) return reply(m.takenBy(user, issue.assignees));
+  if (issue.assignees.length > 0) return reply(m.takenBy(user, issue.assignees, event.owner, event.repo));
 
   const blocked = issue.labels.filter((l) => config.claims.blocked_labels.some((b) => same(b, l)));
   if (blocked.length > 0) return reply(m.blocked(user, blocked));

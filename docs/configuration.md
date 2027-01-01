@@ -26,6 +26,7 @@ pr_size:
 | Comment    | What happens                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------ |
 | `/take`    | You get the issue, unless it's closed, taken, has a blocked label, or you already hold too many. |
+| `/help`    | Lists `/take` and `/release`. Other commands in the same comment are ignored.                    |
 | `/release` | You give the issue back so someone else can take it.                                             |
 
 If RepoHerd says no, it replies with the reason. A command only counts when it is alone on its line, so quoting someone else's `/take` does nothing.
@@ -34,12 +35,30 @@ If RepoHerd says no, it replies with the reason. A command only counts when it i
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check          | What it checks                                                | Options   | Default |
-| -------------- | ------------------------------------------------------------- | --------- | ------- |
-| `linked_issue` | The pull request closes at least one issue in the repository. | `enabled` | on      |
+| Check          | What it checks                                                | Options                                                | Default |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------ | ------- |
+| `linked_issue` | The pull request closes at least one issue in the repository. | `enabled`                                              | on      |
+| `title_length` | The trimmed title meets the minimum length.                   | `enabled`, `min_length` (positive integer, default 10) | off     |
 
 More checks are [waiting to be built](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22area%3A+checks%22).
 
 ## Size labels: `pr_size`
 
 Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more). Lock files and generated files count too.
+
+## Action inputs
+
+The workflow step accepts two inputs (defined in [`action.yml`](../action.yml)):
+
+| Input          | What it does                                                                                                 | Default                |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `github-token` | Token used to read the repository and act on issues and pull requests. The default workflow token is enough. | `${{ github.token }}`  |
+| `config-path`  | Path to the RepoHerd configuration file.                                                                     | `.github/repoherd.yml` |
+
+```yaml
+- uses: Viranshul-P/repoherd@v0
+  with:
+    config-path: .github/repoherd-config.yml
+```
+
+Whatever `config-path` you set, RepoHerd always reads the file from your **default branch** so a pull request can never change the rules it is judged by.
