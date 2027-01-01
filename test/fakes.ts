@@ -7,10 +7,15 @@ import type { IssueState, Reader } from "../src/github.js";
 export function fakeReader(overrides: Partial<Reader> = {}): Reader {
   const openIssue: IssueState = { state: "open", isPullRequest: false, assignees: [], labels: [] };
   return {
+    defaultBranch: async () => "main",
+    readFile: async () => null,
+    openPullRequests: async () => [],
     issue: async () => openIssue,
+    changedFiles: async () => [],
     openIssuesAssignedTo: async () => [],
     openPullRequestsBy: async () => [],
     linkedIssues: async () => [],
+    openPullRequestsClosing: async () => [],
     findBotComment: async () => null,
     ...overrides,
   };
@@ -24,7 +29,10 @@ export function fakePr(overrides: Partial<PullRequest> = {}): PullRequest {
     author: "alice",
     authorIsMaintainer: false,
     headSha: "abc1234def",
+    headBranch: "fix-the-thing",
+    fromFork: true,
     changedLines: 10,
+    baseBranch: "main",
     ...overrides,
   };
 }
