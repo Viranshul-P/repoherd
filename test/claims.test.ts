@@ -38,6 +38,21 @@ const types = (actions: { type: string }[]) => actions.map((a) => a.type);
 const firstComment = (actions: any[]) => actions.find((a) => a.type === "comment")?.body as string;
 
 describe("claims", () => {
+  it.each(["/help", "/help\n/take", "/take\n/help"])("only replies with instructions for %j", async (body) => {
+    const actions = await runClaims(event(body), config, reader());
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("/take");
+    expect(firstComment(actions)).toContain("/release");
+  });
+
+  it("offers help on closed, assigned issues without releasing them", async () => {
+    const held = reader({ state: "closed", assignees: ["alice"] });
+    const actions = await runClaims(event("/help"), config, held);
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("/take");
+    expect(await runClaims(event("/release\n/help"), config, held)).toEqual(actions);
+  });
+
   it("assigns on /take, then confirms", async () => {
     const actions = await runClaims(event("/take"), config, reader());
     expect(actions[0]).toEqual({ type: "assign", issue: 7, login: "alice" });
@@ -60,6 +75,9 @@ describe("claims", () => {
     const actions = await runClaims(event("/take"), config, reader({ assignees: ["bob"] }));
     expect(types(actions)).toEqual(["comment"]);
     expect(firstComment(actions)).toContain("@bob");
+    expect(firstComment(actions)).toContain(
+      "[Pick another open issue](https://github.com/o/r/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee)",
+    );
   });
 
   it("says so when the user already holds it", async () => {
@@ -90,6 +108,7 @@ describe("claims", () => {
   it("answers commands on pull requests with a pointer", async () => {
     const actions = await runClaims(event("/take", { isPullRequest: true }), config, reader());
     expect(firstComment(actions)).toContain("not pull requests");
+    expect(await runClaims(event("/help", { isPullRequest: true }), config, reader())).toEqual(actions);
   });
 
   it("refuses a comment with both commands", async () => {
@@ -121,9 +140,11 @@ describe("claims", () => {
     expect(firstComment(actions)).not.toContain("@carol");
   });
 
-  it("does nothing for an invalid username", async () => {
+  it("only replies with a hint for an invalid username", async () => {
     const e = event("/release @bob--x", { author: "max", maintainer: true });
-    expect(await runClaims(e, config, reader({ assignees: ["bob"] }))).toEqual([]);
+    const actions = await runClaims(e, config, reader({ assignees: ["bob"] }));
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("alone on its line");
   });
 
   it("only releases the maintainer's own claim on a bare /release", async () => {
@@ -149,5 +170,32 @@ describe("claims", () => {
     expect(await runClaims(event("can I take this?"), config, reader())).toEqual([]);
     const off = parseConfig("claims:\n  enabled: false");
     expect(await runClaims(event("/take"), off, reader())).toEqual([]);
+  });
+
+  it("replies with a hint when /take or /release has extra text on the line", async () => {
+    for (const body of ["/take please", "/take."]) {
+      const actions = await runClaims(event(body), config, reader());
+      expect(types(actions)).toEqual(["comment"]);
+      expect(firstComment(actions)).toContain("alone on its line");
+    }
+    const releaseHint = await runClaims(event("/release now"), config, reader({ assignees: ["alice"] }));
+    expect(types(releaseHint)).toEqual(["comment"]);
+    expect(firstComment(releaseHint)).toContain("`/release`");
+  });
+
+  it("does not hint for /takeover, quoted /take please, bots, or when a valid /take is present", async () => {
+    expect(await runClaims(event("/takeover"), config, reader())).toEqual([]);
+    expect(await runClaims(event("> /take please"), config, reader())).toEqual([]);
+    expect(await runClaims(event("/take please", { bot: true }), config, reader())).toEqual([]);
+
+    const validToo = await runClaims(event("/take\n/take please"), config, reader());
+    expect(types(validToo)).toEqual(["assign", "comment"]);
+    expect(firstComment(validToo)).toContain("now assigned to you");
+  });
+
+  it("answers hinted commands on pull requests with the pull request message", async () => {
+    const actions = await runClaims(event("/take please", { isPullRequest: true }), config, reader());
+    expect(types(actions)).toEqual(["comment"]);
+    expect(firstComment(actions)).toContain("not pull requests");
   });
 });
