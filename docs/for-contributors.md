@@ -22,7 +22,10 @@ Closes #123
 
 At least one commit has no `Signed-off-by` line with your name and email. Add it to every commit on your branch, replacing `main` with the branch your pull request targets, then push again.
 
+If your fork is behind, press **Sync fork** on GitHub first. Otherwise the rebase can also rewrite and sign other people's commits.
+
 ```bash
+git fetch origin
 git rebase --signoff origin/main
 git push --force-with-lease
 ```
