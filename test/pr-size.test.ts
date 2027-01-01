@@ -9,7 +9,13 @@ const withLabels = (...labels: string[]) =>
 
 describe("sizeLabel", () => {
   it("switches exactly after 50 and 250 changed lines", () => {
-    expect([0, 50, 51, 250, 251].map(sizeLabel)).toEqual(["size: S", "size: S", "size: M", "size: M", "size: L"]);
+    expect([0, 50, 51, 250, 251].map((lines) => sizeLabel(lines, on.pr_size))).toEqual([
+      "size: S",
+      "size: S",
+      "size: M",
+      "size: M",
+      "size: L",
+    ]);
   });
 });
 
@@ -34,5 +40,26 @@ describe("runPrSize", () => {
   it("is off by default and ignores bots", async () => {
     expect(await runPrSize(prEvent(), parseConfig(null), withLabels())).toEqual([]);
     expect(await runPrSize(prEvent({}, { authorIsBot: true }), on, withLabels())).toEqual([]);
+  });
+});
+
+describe("custom PR size limits", () => {
+  const custom = parseConfig("pr_size: { enabled: true, small_max: 20, medium_max: 100 }");
+
+  it("respects custom boundaries", () => {
+    expect([0, 20, 21, 100, 101].map((lines) => sizeLabel(lines, custom.pr_size))).toEqual([
+      "size: S",
+      "size: S",
+      "size: M",
+      "size: M",
+      "size: L",
+    ]);
+  });
+
+  it("uses configured limits when labeling pull requests", async () => {
+    expect(await runPrSize(prEvent({ changedLines: 30 }), custom, withLabels("size: S"))).toEqual([
+      { type: "removeLabel", issue: 42, label: "size: S" },
+      { type: "addLabel", issue: 42, label: "size: M" },
+    ]);
   });
 });
