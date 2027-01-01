@@ -2,6 +2,7 @@ import type { PullRequest } from "./checks/types.js";
 
 /** The parts of a GitHub event that features need. Built once from the raw payload. */
 export type Event =
+  | { kind: "schedule"; owner: string; repo: string }
   | {
       kind: "issue_comment";
       owner: string;
@@ -9,7 +10,7 @@ export type Event =
       defaultBranch: string;
       issueNumber: number;
       isPullRequest: boolean;
-      comment: { body: string; author: string; authorIsBot: boolean };
+      comment: { body: string; author: string; authorIsBot: boolean; authorIsMaintainer: boolean };
     }
   | {
       kind: "pull_request";
@@ -33,6 +34,7 @@ export interface RawContext {
 }
 
 export function toEvent(ctx: RawContext): Event {
+  if (ctx.eventName === "schedule") return { kind: "schedule", owner: ctx.repo.owner, repo: ctx.repo.repo };
   const base = {
     owner: ctx.repo.owner,
     repo: ctx.repo.repo,
@@ -50,6 +52,7 @@ export function toEvent(ctx: RawContext): Event {
         body: String(p.comment.body ?? ""),
         author: String(p.comment.user?.login ?? ""),
         authorIsBot: p.comment.user?.type === "Bot",
+        authorIsMaintainer: MAINTAINER_ROLES.includes(p.comment.author_association),
       },
     };
   }
