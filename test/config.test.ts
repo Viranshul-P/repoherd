@@ -5,9 +5,26 @@ describe("parseConfig", () => {
   it("uses safe defaults when there is no config file", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
-      claims: { enabled: true, max_per_user: 2, blocked_labels: [], required_labels: [] },
-      checks: { enabled: true, skip_maintainers: true, linked_issue: { enabled: true } },
-      pr_size: { enabled: false },
+      claims: {
+        enabled: true,
+        max_per_user: 2,
+        blocked_labels: [],
+        required_labels: [],
+      },
+      checks: {
+        enabled: true,
+        skip_maintainers: true,
+        linked_issue: {
+          enabled: true,
+        },
+        title_length: {
+          enabled: false,
+          min_length: 10,
+        },
+      },
+      pr_size: {
+        enabled: false,
+      },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
   });
@@ -22,6 +39,10 @@ describe("parseConfig", () => {
     const c = parseConfig("claims:\n  required_labels: [SWoC27, help-wanted]");
     expect(c.claims.required_labels).toEqual(["SWoC27", "help-wanted"]);
     expect(() => parseConfig("claims:\n  required_labels: [123]")).toThrow(/claims\.required_labels/);
+  });
+
+  it.each([0, 1.5])("rejects a title minimum of %s", (min) => {
+    expect(() => parseConfig(`checks:\n  title_length:\n    min_length: ${min}`)).toThrow(/title_length\.min_length/);
   });
 
   it("rejects typos and bad values with a readable message", () => {
