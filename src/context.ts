@@ -2,6 +2,7 @@ import type { PullRequest } from "./checks/types.js";
 
 /** The parts of a GitHub event that features need. Built once from the raw payload. */
 export type Event =
+  | { kind: "schedule"; owner: string; repo: string }
   | {
       kind: "issue_comment";
       owner: string;
@@ -9,13 +10,16 @@ export type Event =
       defaultBranch: string;
       issueNumber: number;
       isPullRequest: boolean;
-      comment: { body: string; author: string; authorIsBot: boolean };
+      comment: { body: string; author: string; authorIsBot: boolean; authorIsMaintainer: boolean };
     }
   | {
       kind: "pull_request";
       owner: string;
       repo: string;
       defaultBranch: string;
+      action: string;
+      requestedReviewers: string[];
+      requestedTeams: string[];
       pr: PullRequest;
       isDraft: boolean;
       authorIsBot: boolean;
@@ -33,6 +37,7 @@ export interface RawContext {
 }
 
 export function toEvent(ctx: RawContext): Event {
+  if (ctx.eventName === "schedule") return { kind: "schedule", owner: ctx.repo.owner, repo: ctx.repo.repo };
   const base = {
     owner: ctx.repo.owner,
     repo: ctx.repo.repo,
@@ -50,6 +55,7 @@ export function toEvent(ctx: RawContext): Event {
         body: String(p.comment.body ?? ""),
         author: String(p.comment.user?.login ?? ""),
         authorIsBot: p.comment.user?.type === "Bot",
+        authorIsMaintainer: MAINTAINER_ROLES.includes(p.comment.author_association),
       },
     };
   }
@@ -60,6 +66,9 @@ export function toEvent(ctx: RawContext): Event {
     return {
       ...base,
       kind: "pull_request",
+      action: p.action,
+      requestedReviewers: (pr.requested_reviewers ?? []).map((r: any) => String(r.login ?? "")),
+      requestedTeams: (pr.requested_teams ?? []).map((t: any) => String(t.slug ?? t.name ?? "")),
       isDraft: Boolean(pr.draft),
       authorIsBot: pr.user?.type === "Bot",
       pr: {
@@ -69,7 +78,10 @@ export function toEvent(ctx: RawContext): Event {
         author: String(pr.user?.login ?? ""),
         authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
         headSha: String(pr.head?.sha ?? ""),
+        headBranch: String(pr.head?.ref ?? ""),
+        fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
         changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
+        baseBranch: String(pr.base?.ref ?? ""),
       },
     };
   }
