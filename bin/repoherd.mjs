@@ -51,7 +51,8 @@ jobs:
       - uses: Viranshul-P/repoherd@v0
 `;
 
-const CONFIG = `# RepoHerd settings. All options: https://github.com/Viranshul-P/repoherd/blob/main/docs/configuration.md
+const CONFIG = `# yaml-language-server: $schema=https://raw.githubusercontent.com/Viranshul-P/repoherd/main/schema.json
+# RepoHerd settings. All options: https://github.com/Viranshul-P/repoherd/blob/main/docs/configuration.md
 
 # shadow: only report what RepoHerd would do. Change it to "active" when you're happy with the reports.
 mode: shadow

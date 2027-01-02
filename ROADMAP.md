@@ -23,20 +23,18 @@ Who is working on what?
 Does the pull request follow the project's rules?
 
 - ✅ One summary comment and one status
-- ✅ Checks for: linked issue, title length, assigned author, filled template, duplicates, open pull requests per person, size, sign-off, blocked files, source and target branch
-- 🟢 Easy: description length ([#3](https://github.com/Viranshul-P/repoherd/issues/3)), conventional title ([#4](https://github.com/Viranshul-P/repoherd/issues/4)), work in progress ([#93](https://github.com/Viranshul-P/repoherd/issues/93))
-- 🟡 Medium: valid config ([#15](https://github.com/Viranshul-P/repoherd/issues/15))
-- 🔴 Hard: protected paths for newcomers ([#19](https://github.com/Viranshul-P/repoherd/issues/19)), easier setup ([#27](https://github.com/Viranshul-P/repoherd/issues/27))
+- ✅ Checks for: linked issue, title length, assigned author, filled template, duplicates, open pull requests per person, size, sign-off, blocked files, source and target branch, conventional title, work in progress, valid config, protected paths for newcomers
+- ✅ A second setup that needs no change to your Actions policy
+- 🟢 Easy: description length ([#3](https://github.com/Viranshul-P/repoherd/issues/3))
+- 🟡 Medium: overrule a red check with a label ([#152](https://github.com/Viranshul-P/repoherd/issues/152))
 
 ### 3. Reviews
 
 Help the maintainer review faster.
 
-- ✅ Size labels with your own limits, labels by changed files and by kind of change, and asking reviewers in turn
+- ✅ Size labels with your own limits and ignored files, labels by changed files and by kind of change, and asking reviewers in turn
 - ✅ Opening a pull request in its own worktree, by number or link, and cleaning it up
-- 🟢 Easy: clean up review folders by link ([#123](https://github.com/Viranshul-P/repoherd/issues/123))
-- 🟡 Medium: leave files out of the size ([#99](https://github.com/Viranshul-P/repoherd/issues/99))
-- 🔴 Hard: plug in an AI reviewer, always optional ([#47](https://github.com/Viranshul-P/repoherd/issues/47))
+- 🟢 Easy: one path rule everywhere ([#147](https://github.com/Viranshul-P/repoherd/issues/147)), a guide for adding an AI reviewer safely in your own workflow ([#145](https://github.com/Viranshul-P/repoherd/issues/145))
 
 ### 4. Branches
 
@@ -56,7 +54,7 @@ Make failed tests less painful.
 Merge what is safe, and leave the rest to a human.
 
 - ✅ Thank first-time contributors
-- 🔴 Hard: design merging by your own rules ([#46](https://github.com/Viranshul-P/repoherd/issues/46))
+- 🔴 Hard: show what could be merged by your own rules, without merging anything ([#46](https://github.com/Viranshul-P/repoherd/issues/46))
 
 ### 7. Housekeeping
 
@@ -68,15 +66,16 @@ Keep the repository tidy.
 
 - ✅ One-command install with `repoherd init`, autocomplete in editors, example configs
 - ✅ Tests on Linux, Windows and macOS
-- Easier setup: docs site ([#16](https://github.com/Viranshul-P/repoherd/issues/16)), autocomplete in new config files ([#124](https://github.com/Viranshul-P/repoherd/issues/124)), every check explained for contributors ([#122](https://github.com/Viranshul-P/repoherd/issues/122))
-- Safer changes: tests for the GitHub client ([#66](https://github.com/Viranshul-P/repoherd/issues/66)), one failing feature doesn't stop the others ([#127](https://github.com/Viranshul-P/repoherd/issues/127))
-- Programs such as Social Winter of Code: ✅ ready-made settings for SWoC, more programs next, copy labels on merge ([#22](https://github.com/Viranshul-P/repoherd/issues/22)), setup guide ([#7](https://github.com/Viranshul-P/repoherd/issues/7))
+- Easier setup: docs site ([#16](https://github.com/Viranshul-P/repoherd/issues/16)), settings for your program in one command ([#150](https://github.com/Viranshul-P/repoherd/issues/150))
+- ✅ One failing feature doesn't stop the others
+- Safer changes: test the finished program from start to finish ([#146](https://github.com/Viranshul-P/repoherd/issues/146))
+- Programs such as Social Winter of Code: ✅ ready-made settings for SWoC, copy labels on merge ([#22](https://github.com/Viranshul-P/repoherd/issues/22)), setup guide ([#7](https://github.com/Viranshul-P/repoherd/issues/7))
 
 ## What comes first
 
 1. **Now:** more checks, more issue commands, easier setup.
 2. **Next:** branches and tests.
-3. **Later:** merging by rules, AI reviewers, a dashboard for all your repositories.
+3. **Later:** merging by rules, a dashboard for all your repositories.
 
 This is a plan, not a promise. If you want to build something from "Later" today, tell us.
 

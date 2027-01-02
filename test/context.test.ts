@@ -91,6 +91,7 @@ describe("toEvent", () => {
           head: { sha: "deadbeef" },
           base: { ref: "dev" },
           additions: 12,
+          changed_files: 2,
           deletions: 3,
         },
       }),
@@ -115,6 +116,8 @@ describe("toEvent", () => {
         headBranch: "",
         fromFork: true,
         changedLines: 15,
+        authorAssociation: "FIRST_TIME_CONTRIBUTOR",
+        changedFileCount: 2,
         baseBranch: "dev",
       },
     });

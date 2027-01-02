@@ -92,6 +92,11 @@ export const messages = {
   checksStatusSkippedBot: "Not checked: opened by a bot",
   checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
+  conventionalTitleOk: () => "The title follows Conventional Commits.",
+  conventionalTitleInvalid: (prefix: string, subject: string) => {
+    const example = `${prefix}: ${subject || "describe the change"}`;
+    return `Use a Conventional Commits title with a type and a subject. For example, ${code(example)}`;
+  },
   allSignedOff: () => "All non-merge commits are signed off.",
   missingSignOff: (ids: string[]) =>
     `Missing sign-off on ${ids.join(", ")}. Use \`git rebase --signoff\` to add a \`Signed-off-by: Name <email>\` line to each commit.`,
@@ -127,10 +132,22 @@ export const messages = {
   targetBranchOk: (branch: string) => `Targets \`${branch}\`.`,
   targetBranchWrong: (allowed: string[]) =>
     `Target branch must be ${allowed.map((b) => `\`${b}\``).join(", ")}. Click Edit next to the title, then choose the base branch.`,
+  restrictedPathsExempt: () => "This check only applies to first-time contributors.",
+  restrictedPathsOk: () => "No restricted files changed.",
+  incompletePaths: () =>
+    "Could not verify the complete list of changed files. Ask a maintainer to review this pull request.",
+  restrictedPathsFound: (files: string[]) => {
+    const shown = files.slice(0, 5).map(code).join(", ");
+    const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
+    return `Restricted files changed: ${shown}${remaining}. Remove those changes or ask a maintainer for help.`;
+  },
   blockedFilesOk: () => "No blocked files changed.",
   blockedFilesFound: (files: string[]) => {
     const shown = files.slice(0, 5).map(code).join(", ");
     const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
     return `Blocked files changed: ${shown}${remaining}. To undo a change, run \`git checkout <base branch> -- <file>\`, or delete the file if it is new. Then commit and push.`;
   },
+  configNotChanged: () => "Config not changed.",
+  configValid: () => "New config is valid.",
+  configInvalid: (reason: string) => `Invalid config: ${code(reason)}`,
 };

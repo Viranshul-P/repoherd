@@ -30,5 +30,5 @@ Your feature **never changes GitHub itself**. It returns what it wants done, and
 ## Sometimes you also need
 
 - **New information from GitHub:** add a method to `Reader` in `src/github.ts`, plus a default in `test/fakes.ts`.
-- **A new kind of change** (say, requesting a review): add it to `PlannedAction` and `execute()` in `src/actions.ts`.
+- **A new kind of change** (say, requesting a review): add it to `PlannedAction` and `executeAction()` in `src/actions.ts`.
 - **A new event** (say, a merged pull request): add it to `src/context.ts`.

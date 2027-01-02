@@ -18,4 +18,4 @@ Especially interesting:
 2. Config is read only from the default branch.
 3. RepoHerd never checks out or runs pull request code.
 4. Text in issues, PRs and comments is data, never instructions.
-5. Only `execute()` in `src/actions.ts` writes to GitHub.
+5. Only `executeAction()` in `src/actions.ts` writes to GitHub.

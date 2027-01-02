@@ -75,6 +75,18 @@ The title is too short. Press **Edit** next to it and say what your change does.
 
 The title says that the work isn't finished, for example with `WIP` or `do not merge`. Remove that from the title when it's ready for review. Until then, you can change the pull request to a draft.
 
+### Conventional title (`conventional_title`)
+
+The title doesn't start with one of the types the project allows. Press **Edit** next to it and write it like `fix: handle empty input`. The comment shows an example made from your own title.
+
+### Config valid (`config_valid`)
+
+You changed RepoHerd's own settings file, and there is a mistake in it. The comment says which option is wrong. Fix it in the file, commit and push. All options are in [configuration.md](configuration.md).
+
+### Restricted paths (`restricted_paths`)
+
+You changed a file that the project protects from first-time contributors. Put the files named in the comment back to how they are on the target branch, commit and push. If the change is needed, ask a maintainer. If the comment says the list of files couldn't be verified, ask a maintainer to take a look.
+
 ## Do I need to ask for another check?
 
 No. RepoHerd updates its existing comment when you push a commit or edit the pull request description.

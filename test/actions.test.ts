@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { execute, type PlannedAction, type Writer } from "../src/actions.js";
+import type { Writer } from "../src/actions.js";
+import { runFeatures } from "../src/feature-runner.js";
 
 function recorder(assignWorks = true) {
   const calls: string[] = [];
@@ -13,69 +14,65 @@ function recorder(assignWorks = true) {
     unassign: async (i, l) => void calls.push(`unassign ${i} ${l}`),
     requestReviewers: async (pr, rs) => void calls.push(`requestReviewers ${pr} ${rs.join(",")}`),
   };
-  const reports: string[][] = [];
-  return { calls, writer, reports, report: async (lines: string[]) => void reports.push(lines) };
+  return { calls, writer };
 }
 
-const plan: PlannedAction[] = [
-  { type: "assign", issue: 3, login: "alice" },
-  { type: "comment", issue: 3, body: "done" },
-];
-
-describe("execute", () => {
-  it("writes nothing in shadow mode and reports the plan", async () => {
+describe("runFeatures actions", () => {
+  it("runs each action type in order", async () => {
     const r = recorder();
-    await execute(plan, "shadow", r.writer, r.report);
-    expect(r.calls).toEqual([]);
-    expect(r.reports[0]).toEqual(["would assign @alice to #3", "would comment on #3: done"]);
+    const result = await runFeatures(
+      [
+        {
+          name: "all-actions",
+          plan: async () => [
+            { type: "comment", issue: 3, body: "done" },
+            { type: "upsertComment", issue: 5, commentId: 77, body: "edit" },
+            { type: "upsertComment", issue: 5, commentId: null, body: "new" },
+            { type: "assign", issue: 3, login: "alice" },
+            { type: "unassign", issue: 3, login: "alice" },
+            { type: "addLabel", issue: 5, label: "size: L" },
+            { type: "removeLabel", issue: 5, label: "size: S" },
+            { type: "status", sha: "abc", state: "failure", description: "d", context: "c" },
+            { type: "requestReview", issue: 5, login: "bob" },
+          ],
+        },
+      ],
+      "active",
+      r.writer,
+    );
+    expect(r.calls).toEqual([
+      "comment 3 done",
+      "update 77 edit",
+      "comment 5 new",
+      "assign 3 alice",
+      "unassign 3 alice",
+      "label 5 size: L",
+      "unlabel 5 size: S",
+      "status abc failure",
+      "requestReviewers 5 bob",
+    ]);
+    expect(result.errors).toEqual([]);
   });
 
-  it("writes nothing when off", async () => {
-    const r = recorder();
-    await execute(plan, "off", r.writer, r.report);
-    expect(r.calls).toEqual([]);
-    expect(r.reports).toEqual([]);
-  });
-
-  it("performs actions in order when active", async () => {
-    const r = recorder();
-    await execute(plan, "active", r.writer, r.report);
-    expect(r.calls).toEqual(["assign 3 alice", "comment 3 done"]);
-  });
-
-  it("stops before the confirmation when GitHub refuses the assignment", async () => {
+  it("does not post a confirmation after a failed assignment", async () => {
     const r = recorder(false);
-    await expect(execute(plan, "active", r.writer, r.report)).rejects.toThrow(/did not assign/);
-    expect(r.calls).toEqual(["assign 3 alice"]);
-  });
-
-  it("adds and removes labels", async () => {
-    const r = recorder();
-    await execute(
+    const result = await runFeatures(
       [
-        { type: "removeLabel", issue: 5, label: "size: S" },
-        { type: "addLabel", issue: 5, label: "size: L" },
+        {
+          name: "claims",
+          plan: async () => [
+            { type: "assign", issue: 3, login: "alice" },
+            { type: "comment", issue: 3, body: "done" },
+          ],
+        },
+        { name: "thanks", plan: async () => [{ type: "comment", issue: 4, body: "later feature" }] },
       ],
       "active",
       r.writer,
-      r.report,
     );
-    expect(r.calls).toEqual(["unlabel 5 size: S", "label 5 size: L"]);
-    expect(r.reports[0]).toEqual(['remove label "size: S" from #5', 'add label "size: L" to #5']);
-  });
-
-  it("updates an existing comment, posts a new one otherwise, and sets statuses", async () => {
-    const r = recorder();
-    await execute(
-      [
-        { type: "upsertComment", issue: 5, commentId: 77, body: "edit" },
-        { type: "upsertComment", issue: 5, commentId: null, body: "new" },
-        { type: "status", sha: "abc", state: "failure", description: "d", context: "c" },
-      ],
-      "active",
-      r.writer,
-      r.report,
-    );
-    expect(r.calls).toEqual(["update 77 edit", "comment 5 new", "status abc failure"]);
+    expect(r.calls).toEqual(["assign 3 alice", "comment 4 later feature"]);
+    expect(result.errors).toEqual([
+      "claims: assign @alice to #3 failed: GitHub did not assign @alice to #3. On private repos only collaborators can be assigned.",
+    ]);
   });
 });

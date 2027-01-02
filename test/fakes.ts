@@ -38,6 +38,8 @@ export function fakePr(overrides: Partial<PullRequest> = {}): PullRequest {
     headBranch: "fix-the-thing",
     fromFork: true,
     changedLines: 10,
+    authorAssociation: "NONE",
+    changedFileCount: 1,
     baseBranch: "main",
     ...overrides,
   };

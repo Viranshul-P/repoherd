@@ -2,6 +2,8 @@ import type { getOctokit } from "@actions/github";
 import type { Writer } from "./actions.js";
 import { messages } from "./messages.js";
 
+export const incompleteFileList = new Error(messages.incompletePaths());
+
 export interface PullRequestState {
   number: number;
   baseRefName: string;
@@ -75,7 +77,7 @@ export interface Reader {
   /** Lines added plus deleted in each file changed by this pull request. */
   fileChanges(pr: number): Promise<{ path: string; lines: number }[]>;
   /** Paths of all files changed by this pull request. */
-  changedFiles(pr: number): Promise<string[]>;
+  changedFiles(pr: number, expectedCount?: number): Promise<string[]>;
   /** Numbers of open issues (not PRs) in this repo assigned to `login`. */
   openIssuesAssignedTo(login: string): Promise<number[]>;
   /** Open issues (not PRs) in this repo that currently have at least one assignee. */
@@ -180,12 +182,14 @@ export class OctokitGitHub implements Reader, Writer {
     };
   }
 
-  async changedFiles(pr: number): Promise<string[]> {
+  async changedFiles(pr: number, expectedCount?: number): Promise<string[]> {
     const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
       ...this.r,
       pull_number: pr,
       per_page: 100,
     });
+    // Count API records before expanding renames into two paths.
+    if (expectedCount !== undefined && files.length !== expectedCount) throw incompleteFileList;
     return [
       ...new Set(
         files.flatMap((file) => (file.previous_filename ? [file.filename, file.previous_filename] : [file.filename])),

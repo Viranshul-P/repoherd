@@ -82,6 +82,8 @@ export function mapPullRequest(
       headSha: String(pr.head?.sha ?? ""),
       headBranch: String(pr.head?.ref ?? ""),
       fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
+      authorAssociation: String(pr.author_association ?? "NONE"),
+      changedFileCount: typeof pr.changed_files === "number" ? pr.changed_files : null,
       changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
       baseBranch: String(pr.base?.ref ?? ""),
     },

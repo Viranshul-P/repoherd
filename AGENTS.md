@@ -21,7 +21,8 @@ src/main.ts              entry: read inputs, load config, run features, run the 
 src/config.ts            config schema (zod); loaded from the DEFAULT branch only
 src/context.ts           Event: the parts of a GitHub payload features need
 src/github.ts            Reader (read-only queries) + OctokitGitHub (the real implementation)
-src/actions.ts           PlannedAction + execute(): the ONLY code that writes to GitHub
+src/actions.ts           PlannedAction + executeAction(): the ONLY code that writes to GitHub
+src/feature-runner.ts    runs each feature on its own, so one failure doesn't stop the others; honours the mode
 src/commands.ts          parses /commands in comments
 src/messages.ts          every user-facing string
 src/features/claims.ts   /take and /release
@@ -37,7 +38,7 @@ test/**/*.test.ts        Vitest
 
 ## Rules (these keep RepoHerd safe; reviewers will reject PRs that break them)
 
-1. **Features and checks never write to GitHub.** They return `PlannedAction[]` or a `CheckResult`. Only `execute()` in `src/actions.ts` writes, and it honours `mode: off | shadow | active`.
+1. **Features and checks never write to GitHub.** They return `PlannedAction[]` or a `CheckResult`. Only `executeAction()` in `src/actions.ts` writes. `runFeatures()` in `src/feature-runner.ts` calls it, and honours `mode: off | shadow | active`.
 2. **Read GitHub only through the `Reader` interface.** Need new data? Add a method to `Reader`, implement it in `OctokitGitHub`, and add a default to `fakeReader()` in `test/fakes.ts`.
 3. **Config is read from the default branch only.** Never from a pull request's head.
 4. **Never check out or execute pull request code in the action.** The local `repoherd review` command checks it out for a human to read, but never runs it.

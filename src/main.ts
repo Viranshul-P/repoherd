@@ -1,18 +1,18 @@
 import * as core from "@actions/core";
 import * as github from "@actions/github";
-import { execute } from "./actions.js";
 import { loadConfig } from "./config.js";
 import { mapPullRequest, toEvent } from "./context.js";
 import { runChecks } from "./features/checks.js";
 import { runClaims } from "./features/claims.js";
 import { runNeedsInfo } from "./features/needs-info.js";
-import { runConflicts } from "./features/conflicts.js";
 import { runKindLabels } from "./features/kind-labels.js";
+import { runConflicts } from "./features/conflicts.js";
 import { runPrSize } from "./features/pr-size.js";
 import { runThanks } from "./features/thanks.js";
 import { runReviewers } from "./features/reviewers.js";
 import { runPathLabels } from "./features/path-labels.js";
 import { runStaleClaims } from "./features/stale-claims.js";
+import { reportFeatureRun, runFeatures } from "./feature-runner.js";
 import { OctokitGitHub } from "./github.js";
 
 async function main(): Promise<void> {
@@ -45,27 +45,34 @@ async function main(): Promise<void> {
   core.info(`repoherd: mode=${config.mode}, event=${event.kind}`);
   if (config.mode === "off") return;
 
-  const actions = [
-    ...(await runClaims(event, config, gh)),
-    ...(await runChecks(event, config, gh)),
-    ...(await runPrSize(event, config, gh)),
-    ...(await runNeedsInfo(event, config, gh)),
-    ...(await runThanks(event, config, gh)),
-    ...(await runKindLabels(event, config, gh)),
-    ...(await runPathLabels(event, config, gh)),
-    ...(await runConflicts(event, config, gh)),
-    ...(await runStaleClaims(event, config, gh)),
-    // Last: GitHub errors if a requested reviewer lacks repo access, and execute stops at the first failure.
-    ...(await runReviewers(event, config, gh)),
-  ];
-
-  await execute(actions, config.mode, gh, async (lines) => {
-    lines.forEach((l) => core.info(l));
-    await core.summary
-      .addHeading(config.mode === "shadow" ? "RepoHerd (shadow mode: nothing was changed)" : "RepoHerd")
-      .addList(lines)
-      .write();
-  });
+  const result = await runFeatures(
+    [
+      { name: "claims", plan: () => runClaims(event, config, gh) },
+      { name: "checks", plan: () => runChecks(event, config, gh, configPath) },
+      { name: "pr-size", plan: () => runPrSize(event, config, gh) },
+      { name: "needs-info", plan: () => runNeedsInfo(event, config, gh) },
+      { name: "thanks", plan: () => runThanks(event, config, gh) },
+      { name: "kind-labels", plan: () => runKindLabels(event, config, gh) },
+      { name: "path-labels", plan: () => runPathLabels(event, config, gh) },
+      { name: "conflicts", plan: () => runConflicts(event, config, gh) },
+      { name: "stale-claims", plan: () => runStaleClaims(event, config, gh) },
+      // Last: GitHub can reject reviewers who lack repository access.
+      { name: "reviewers", plan: () => runReviewers(event, config, gh) },
+    ],
+    config.mode,
+    gh,
+  );
+  await reportFeatureRun(
+    result,
+    async (lines) => {
+      lines.forEach((line) => core.info(line));
+      await core.summary
+        .addHeading(config.mode === "shadow" ? "RepoHerd (shadow mode: nothing was changed)" : "RepoHerd")
+        .addList(lines)
+        .write();
+    },
+    core.setFailed,
+  );
 }
 
 main().catch((e) => core.setFailed(e instanceof Error ? e.message : String(e)));

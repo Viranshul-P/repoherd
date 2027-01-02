@@ -305,6 +305,8 @@ describe("changedFiles", () => {
 
     expect(await reader.changedFiles(42)).toEqual(["README.md", "src/index.js", "dist/index.js"]);
 
+    await expect(reader.changedFiles(42, 2)).resolves.toHaveLength(3);
+    await expect(reader.changedFiles(42, 3)).rejects.toThrow("complete list");
     expect(paginate).toHaveBeenCalledWith(listFiles, {
       owner: "owner",
       repo: "repo",

@@ -201,7 +201,11 @@ describe("repoherd init", () => {
     const text = readFileSync(join(dir, workflow), "utf8");
     expect(readFileSync("README.md", "utf8")).toContain("```yaml\n" + text + "```");
     expect(parse(text).jobs.repoherd.steps[0].uses).toBe("Viranshul-P/repoherd@v0");
-    expect(parseConfig(readFileSync(join(dir, config), "utf8"))).toEqual(parseConfig(null));
+    const configText = readFileSync(join(dir, config), "utf8");
+    expect(configText.split("\n")[0]).toBe(
+      "# yaml-language-server: $schema=https://raw.githubusercontent.com/Viranshul-P/repoherd/main/schema.json",
+    );
+    expect(parseConfig(configText)).toEqual(parseConfig(null));
   });
 
   it("never changes a file that is already there", () => {
