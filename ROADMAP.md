@@ -25,8 +25,8 @@ Does the pull request follow the project's rules?
 - ✅ One summary comment and one status
 - ✅ Checks for: linked issue, title length, assigned author, filled template, duplicates, open pull requests per person, size, sign-off, blocked files, source and target branch, conventional title, work in progress, valid config, protected paths for newcomers
 - ✅ A second setup that needs no change to your Actions policy
+- ✅ A label that lets a maintainer overrule a red check
 - 🟢 Easy: description length ([#3](https://github.com/Viranshul-P/repoherd/issues/3))
-- 🟡 Medium: overrule a red check with a label ([#152](https://github.com/Viranshul-P/repoherd/issues/152))
 
 ### 3. Reviews
 
