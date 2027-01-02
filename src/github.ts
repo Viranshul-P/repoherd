@@ -33,6 +33,34 @@ export interface PullRequestCommit {
   isMerge: boolean;
 }
 
+export interface PullRequestReview {
+  author: string;
+  authorIsBot: boolean;
+  authorAssociation: string;
+  state: string;
+  commitId: string | null;
+  submittedAt: string | null;
+}
+
+export interface CommitCheckRun {
+  name: string;
+  status: string;
+  conclusion: string | null;
+}
+
+export interface CommitStatusCheck {
+  context: string;
+  state: string;
+}
+
+export interface CommitChecks {
+  checkRuns: CommitCheckRun[];
+  statuses: CommitStatusCheck[];
+  totalCount: number;
+  hasPending: boolean;
+  truncated: boolean;
+}
+
 export interface IssueState {
   state: "open" | "closed";
   isPullRequest: boolean;
@@ -96,6 +124,10 @@ export interface Reader {
     headBranch: string,
     headSha: string,
   ): Promise<Record<string, any> | null>;
+  /** All reviews submitted on `pr`. Missing `commitId` or `submittedAt` is preserved as `null`. */
+  pullRequestReviews(pr: number): Promise<PullRequestReview[]>;
+  /** Check runs and commit statuses for `ref`, surfacing missing (`totalCount === 0`), pending, and truncated states. */
+  commitChecks(ref: string): Promise<CommitChecks>;
   /** Id of RepoHerd's own earlier comment containing `marker`, or null. */
   findBotComment(issue: number, marker: string): Promise<number | null>;
 }
@@ -347,6 +379,69 @@ export class OctokitGitHub implements Reader, Writer {
     // pulls.list omits additions/deletions; fetch the full PR so line counts stay accurate.
     const { data: full } = await this.octokit.rest.pulls.get({ ...this.r, pull_number: match.number });
     return full.head.sha === headSha ? (full as unknown as Record<string, any>) : null;
+  }
+
+  async pullRequestReviews(pr: number): Promise<PullRequestReview[]> {
+    const reviews = await this.octokit.paginate(this.octokit.rest.pulls.listReviews, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100,
+    });
+    return reviews.map((r) => ({
+      author: r.user?.login ?? "ghost",
+      authorIsBot: r.user?.type === "Bot",
+      authorAssociation: r.author_association ?? "NONE",
+      state: r.state || "UNKNOWN",
+      commitId: r.commit_id ?? null,
+      submittedAt: r.submitted_at ?? null,
+    }));
+  }
+
+  async commitChecks(ref: string): Promise<CommitChecks> {
+    const maxPages = 5;
+    const checkRuns: CommitCheckRun[] = [];
+    let checksTotal = 0;
+
+    for (let page = 1; page <= maxPages; page++) {
+      const { data } = await this.octokit.rest.checks.listForRef({
+        ...this.r,
+        ref,
+        per_page: 100,
+        page,
+      });
+      checksTotal = data.total_count;
+      for (const run of data.check_runs) {
+        checkRuns.push({
+          name: run.name,
+          status: run.status || "queued",
+          conclusion: run.conclusion ?? null,
+        });
+      }
+      if (checkRuns.length >= checksTotal || data.check_runs.length === 0) break;
+    }
+
+    const { data: combined } = await this.octokit.rest.repos.getCombinedStatusForRef({
+      ...this.r,
+      ref,
+      per_page: 100,
+    });
+    const statuses: CommitStatusCheck[] = combined.statuses.map((s) => ({
+      context: s.context,
+      state: s.state || "pending",
+    }));
+
+    const truncated = checkRuns.length < checksTotal || statuses.length < combined.total_count;
+    const hasPending =
+      checkRuns.some((r) => r.status !== "completed" || r.conclusion === null) ||
+      statuses.some((s) => s.state === "pending");
+
+    return {
+      checkRuns,
+      statuses,
+      totalCount: checkRuns.length + statuses.length,
+      hasPending,
+      truncated,
+    };
   }
 
   async comment(issue: number, body: string): Promise<void> {

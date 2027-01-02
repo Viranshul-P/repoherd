@@ -152,3 +152,122 @@ describe("findOpenPullRequestByHead", () => {
     expect(await reader.findOpenPullRequestByHead("anubrat1606", "feat/docs", "sha-1")).toBeNull();
   });
 });
+
+describe("pullRequestReviews", () => {
+  it("maps paginated reviews and preserves missing commitId or submittedAt as null", async () => {
+    const listReviews = vi.fn();
+    const paginate = vi.fn().mockResolvedValue([
+      {
+        user: { login: "alice", type: "User" },
+        author_association: "MEMBER",
+        state: "APPROVED",
+        commit_id: "sha-1",
+        submitted_at: "2027-01-02T10:00:00Z",
+      },
+      {
+        user: null,
+        author_association: undefined,
+        state: "",
+        commit_id: undefined,
+        submitted_at: undefined,
+      },
+    ]);
+    const reader = github({ paginate, rest: { pulls: { listReviews } } });
+
+    expect(await reader.pullRequestReviews(42)).toEqual([
+      {
+        author: "alice",
+        authorIsBot: false,
+        authorAssociation: "MEMBER",
+        state: "APPROVED",
+        commitId: "sha-1",
+        submittedAt: "2027-01-02T10:00:00Z",
+      },
+      {
+        author: "ghost",
+        authorIsBot: false,
+        authorAssociation: "NONE",
+        state: "UNKNOWN",
+        commitId: null,
+        submittedAt: null,
+      },
+    ]);
+    expect(paginate).toHaveBeenCalledWith(listReviews, {
+      owner: "o",
+      repo: "r",
+      pull_number: 42,
+      per_page: 100,
+    });
+  });
+});
+
+describe("commitChecks", () => {
+  it("reports missing checks cleanly when no check runs or statuses exist", async () => {
+    const listForRef = vi.fn().mockResolvedValue({ data: { total_count: 0, check_runs: [] } });
+    const getCombinedStatusForRef = vi.fn().mockResolvedValue({ data: { total_count: 0, statuses: [] } });
+    const reader = github({ rest: { checks: { listForRef }, repos: { getCombinedStatusForRef } } });
+
+    expect(await reader.commitChecks("sha-empty")).toEqual({
+      checkRuns: [],
+      statuses: [],
+      totalCount: 0,
+      hasPending: false,
+      truncated: false,
+    });
+  });
+
+  it("surfaces pending check runs (in_progress or null conclusion) and pending statuses", async () => {
+    const listForRef = vi.fn().mockResolvedValue({
+      data: {
+        total_count: 2,
+        check_runs: [
+          { name: "test", status: "completed", conclusion: "success" },
+          { name: "lint", status: "in_progress", conclusion: null },
+        ],
+      },
+    });
+    const getCombinedStatusForRef = vi.fn().mockResolvedValue({
+      data: {
+        total_count: 1,
+        statuses: [{ context: "ci/build", state: "pending" }],
+      },
+    });
+    const reader = github({ rest: { checks: { listForRef }, repos: { getCombinedStatusForRef } } });
+
+    const res = await reader.commitChecks("sha-pending");
+    expect(res.totalCount).toBe(3);
+    expect(res.hasPending).toBe(true);
+    expect(res.truncated).toBe(false);
+    expect(res.checkRuns[1]).toEqual({ name: "lint", status: "in_progress", conclusion: null });
+    expect(res.statuses[0]).toEqual({ context: "ci/build", state: "pending" });
+  });
+
+  it("marks truncated when check runs or commit statuses are cut off by total_count", async () => {
+    const listForRef = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: {
+          total_count: 150,
+          check_runs: [{ name: "ci", status: "completed", conclusion: "success" }],
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          total_count: 150,
+          check_runs: [],
+        },
+      });
+    const getCombinedStatusForRef = vi.fn().mockResolvedValue({
+      data: {
+        total_count: 2,
+        statuses: [{ context: "ci/external", state: "success" }],
+      },
+    });
+    const reader = github({ rest: { checks: { listForRef }, repos: { getCombinedStatusForRef } } });
+
+    const res = await reader.commitChecks("sha-cutoff");
+    expect(res.truncated).toBe(true);
+    expect(res.hasPending).toBe(false);
+    expect(res.totalCount).toBe(2);
+  });
+});

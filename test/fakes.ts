@@ -22,6 +22,14 @@ export function fakeReader(overrides: Partial<Reader> = {}): Reader {
     mergedPullRequestsBy: async () => [],
     openPullRequestsClosing: async () => [],
     findOpenPullRequestByHead: async () => null,
+    pullRequestReviews: async () => [],
+    commitChecks: async () => ({
+      checkRuns: [],
+      statuses: [],
+      totalCount: 0,
+      hasPending: false,
+      truncated: false,
+    }),
     findBotComment: async () => null,
     ...overrides,
   };
