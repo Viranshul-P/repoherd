@@ -32,7 +32,7 @@ on:
   issue_comment:
     types: [created]
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled, closed]
 
 permissions:
   contents: read
@@ -43,6 +43,7 @@ permissions:
 concurrency:
   group: repoherd-\${{ github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   repoherd:

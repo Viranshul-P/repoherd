@@ -3,6 +3,11 @@ import { loadConfig, parseConfig } from "../src/config.js";
 import { fakeReader, prEvent } from "./fakes.js";
 
 describe("parseConfig", () => {
+  it("accepts a skip label and rejects non-string values", () => {
+    expect(parseConfig('checks:\n  skip_label: "checks: skip"').checks.skip_label).toBe("checks: skip");
+    expect(() => parseConfig("checks:\n  skip_label: true")).toThrow(/skip_label/);
+  });
+
   it("uses safe defaults when there is no config file", () => {
     expect(parseConfig(null)).toEqual({
       mode: "shadow",
@@ -20,6 +25,7 @@ describe("parseConfig", () => {
       checks: {
         enabled: true,
         skip_maintainers: true,
+        skip_label: "",
         linked_issue: {
           enabled: true,
         },

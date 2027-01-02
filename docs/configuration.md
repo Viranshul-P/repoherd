@@ -20,6 +20,7 @@ claims:
 checks:
   enabled: true # default true
   skip_maintainers: true # don't check pull requests by maintainers (default true)
+  skip_label: "" # optional maintainer override label
   linked_issue:
     enabled: true # default true
   signed_off:
@@ -279,3 +280,13 @@ The workflow step accepts two inputs (defined in [`action.yml`](../action.yml)):
 ```
 
 Whatever `config-path` you set, RepoHerd always reads the file from your **default branch** so a pull request can never change the rules it is judged by.
+
+### Maintainer override label
+
+Set `checks.skip_label` to a label such as `"checks: skip"` to allow a maintainer to skip RepoHerd checks on a pull request.
+
+The checks status becomes successful and any existing checks summary is updated. Removing the label runs the normal checks again.
+
+Existing users should add `labeled` and `unlabeled` to their `pull_request_target` workflow types; otherwise, label changes take effect on the next push or edit.
+
+Only users with triage permissions or higher can apply labels. The default empty string disables this option.
