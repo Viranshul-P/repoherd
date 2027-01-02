@@ -47776,6 +47776,8 @@ ${welcomeMessage}` : ""),
       checksStatusPassed: "All RepoHerd checks passed",
       checksStatusSkippedBot: "Not checked: opened by a bot",
       checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
+      checksStatusSkippedLabel: "Not checked: skipped by a maintainer",
+      checksSkippedLabel: "A maintainer skipped the RepoHerd checks using the configured label.",
       checksStatusFailed: (failed) => `Failing: ${failed.join(", ")}`,
       conventionalTitleOk: () => "The title follows Conventional Commits.",
       conventionalTitleInvalid: (prefix, subject) => {
@@ -48676,6 +48678,7 @@ var init_config = __esm({
       enabled: external_exports.boolean().default(true),
       // Maintainers' own PRs are not gated by default.
       skip_maintainers: external_exports.boolean().default(true),
+      skip_label: external_exports.string().default(""),
       ...Object.fromEntries(CHECKS.map((c) => [c.id, c.config.prefault({})]))
     });
     PrSizeSchema = external_exports.strictObject({
@@ -53420,6 +53423,18 @@ function toEvent(ctx) {
     };
   }
   const isPrEvent = ctx.eventName === "pull_request_target" || ctx.eventName === "pull_request";
+  if (isPrEvent && (p.action === "labeled" || p.action === "unlabeled") && p.pull_request && typeof p.label?.name === "string") {
+    const event = mapPullRequest(base, p.action, p.pull_request);
+    return {
+      ...base,
+      kind: "pull_request_label",
+      action: p.action,
+      label: p.label.name,
+      pr: event.pr,
+      isDraft: event.isDraft,
+      authorIsBot: event.authorIsBot
+    };
+  }
   if (isPrEvent && PR_ACTIONS.includes(p.action) && p.pull_request) {
     return mapPullRequest(base, p.action, p.pull_request);
   }
@@ -53470,12 +53485,35 @@ init_messages();
 var CHECKS_MARKER = "<!-- repoherd:checks -->";
 var STATUS_CONTEXT = "repoherd/checks";
 async function runChecks(event, config2, reader, configPath = ".github/repoherd.yml") {
-  if (event.kind !== "pull_request" || !config2.checks.enabled) return [];
+  if (event.kind !== "pull_request" && event.kind !== "pull_request_label" || !config2.checks.enabled) return [];
+  const skipLabel = config2.checks.skip_label.toLowerCase();
+  if (event.kind === "pull_request_label" && (!skipLabel || event.label.toLowerCase() !== skipLabel)) return [];
   if (event.isDraft) return [];
   const { pr } = event;
   const configOf = (check2) => config2.checks[check2.id];
   const enabled = CHECKS.filter((check2) => configOf(check2).enabled);
   if (enabled.length === 0) return [];
+  if (skipLabel && (await reader.issue(pr.number)).labels.some((label2) => label2.toLowerCase() === skipLabel)) {
+    const actions2 = [
+      {
+        type: "status",
+        sha: pr.headSha,
+        state: "success",
+        description: messages.checksStatusSkippedLabel,
+        context: STATUS_CONTEXT
+      }
+    ];
+    const commentId2 = await reader.findBotComment(pr.number, CHECKS_MARKER);
+    if (commentId2 !== null) {
+      actions2.push({
+        type: "upsertComment",
+        issue: pr.number,
+        commentId: commentId2,
+        body: [messages.checksHeading, "", messages.checksSkippedLabel, "", CHECKS_MARKER].join("\n")
+      });
+    }
+    return actions2;
+  }
   const skipped = event.authorIsBot ? messages.checksStatusSkippedBot : config2.checks.skip_maintainers && pr.authorIsMaintainer ? messages.checksStatusSkippedMaintainer : null;
   if (skipped !== null) {
     return [{ type: "status", sha: pr.headSha, state: "success", description: skipped, context: STATUS_CONTEXT }];
