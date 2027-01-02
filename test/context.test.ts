@@ -152,4 +152,69 @@ describe("toEvent", () => {
       pr: { headBranch: "release", fromFork: false },
     });
   });
+
+  it("maps a completed workflow_run from pull_request and rejects incomplete or non-PR runs", () => {
+    const valid = toEvent({
+      eventName: "workflow_run",
+      repo,
+      payload: payload({
+        action: "completed",
+        workflow_run: {
+          event: "pull_request",
+          head_branch: "feat/fork-fix",
+          head_sha: "abc123",
+          head_repository: { owner: { login: "alice" } },
+        },
+      }),
+    });
+    expect(valid).toEqual({
+      kind: "workflow_run",
+      owner: "o",
+      repo: "r",
+      defaultBranch: "trunk",
+      headOwner: "alice",
+      headBranch: "feat/fork-fix",
+      headSha: "abc123",
+    });
+
+    const nonPr = toEvent({
+      eventName: "workflow_run",
+      repo,
+      payload: payload({
+        action: "completed",
+        workflow_run: {
+          event: "push",
+          head_branch: "main",
+          head_sha: "abc123",
+          head_repository: { owner: { login: "alice" } },
+        },
+      }),
+    });
+    expect(nonPr).toMatchObject({ kind: "unsupported", name: "workflow_run.completed" });
+
+    const deletedFork = toEvent({
+      eventName: "workflow_run",
+      repo,
+      payload: payload({
+        action: "completed",
+        workflow_run: { event: "pull_request", head_branch: "feat", head_sha: "abc123", head_repository: null },
+      }),
+    });
+    expect(deletedFork).toMatchObject({ kind: "unsupported", name: "workflow_run.completed" });
+
+    const requested = toEvent({
+      eventName: "workflow_run",
+      repo,
+      payload: payload({
+        action: "requested",
+        workflow_run: {
+          event: "pull_request",
+          head_branch: "feat",
+          head_sha: "abc123",
+          head_repository: { owner: { login: "alice" } },
+        },
+      }),
+    });
+    expect(requested).toMatchObject({ kind: "unsupported", name: "workflow_run.requested" });
+  });
 });

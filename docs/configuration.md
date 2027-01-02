@@ -107,20 +107,35 @@ Disabled by default. When `claims.stale.enabled` is `true` and your workflow inc
 
 RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If something needs fixing, it posts one comment and updates it as the author fixes things.
 
-| Check               | What it checks                                                                                                                       | Options                                                              | Default |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------- |
-| `linked_issue`      | The pull request closes at least one issue in the repository.                                                                        | `enabled`                                                            | on      |
-| `signed_off`        | Every non-merge commit has a `Signed-off-by: Name <email>` line. Use `git commit -s` to add it.                                      | `enabled`                                                            | off     |
-| `max_open_prs`      | The author has at most `max` open pull requests here, including this one.                                                            | `enabled`, `max` (1 to 50)                                           | off, 3  |
-| `source_branch`     | Pull requests from a fork do not come from `main`/`master`.                                                                          | `enabled`, `blocked`                                                 | off     |
-| `duplicate_pr`      | No other open pull request, drafts included, closes the same issue.                                                                  | `enabled`                                                            | off     |
-| `author_assigned`   | The author is assigned to every issue the pull request closes. Passes when no issue is linked; use `linked_issue` to require a link. | `enabled`                                                            | off     |
-| `template_filled`   | The required Markdown headings exist and contain content beyond comments or whitespace.                                              | `enabled`, `required_sections` (list of heading texts, default `[]`) | off     |
-| `max_changed_lines` | The pull request changes at most `max` lines (added plus deleted). Lock files and generated files count too.                         | `enabled`, `max` (500)                                               | off     |
-| `target_branch`     | The pull request targets one of the `allowed` base branches.                                                                         | `enabled`, `allowed` (`[main]`)                                      | off     |
-| `blocked_files`     | No configured blocked paths are changed.                                                                                             | `enabled`, `paths`                                                   | off     |
-| `title_length`      | The trimmed title meets the minimum length.                                                                                          | `enabled`, `min_length` (positive integer, default 10)               | off     |
-| `config_valid`      | Validates changes to RepoHerd's own configuration file at the pull request's head commit.                                            | `enabled`                                                            | on      |
+| Check                | What it checks                                                                                                                       | Options                                                              | Default |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------- |
+| `linked_issue`       | The pull request closes at least one issue in the repository.                                                                        | `enabled`                                                            | on      |
+| `signed_off`         | Every non-merge commit has a `Signed-off-by: Name <email>` line. Use `git commit -s` to add it.                                      | `enabled`                                                            | off     |
+| `max_open_prs`       | The author has at most `max` open pull requests here, including this one.                                                            | `enabled`, `max` (1 to 50)                                           | off, 3  |
+| `source_branch`      | Pull requests from a fork do not come from `main`/`master`.                                                                          | `enabled`, `blocked`                                                 | off     |
+| `duplicate_pr`       | No other open pull request, drafts included, closes the same issue.                                                                  | `enabled`                                                            | off     |
+| `author_assigned`    | The author is assigned to every issue the pull request closes. Passes when no issue is linked; use `linked_issue` to require a link. | `enabled`                                                            | off     |
+| `template_filled`    | The required Markdown headings exist and contain content beyond comments or whitespace.                                              | `enabled`, `required_sections` (list of heading texts, default `[]`) | off     |
+| `max_changed_lines`  | The pull request changes at most `max` lines (added plus deleted). Lock files and generated files count too.                         | `enabled`, `max` (500)                                               | off     |
+| `target_branch`      | The pull request targets one of the `allowed` base branches.                                                                         | `enabled`, `allowed` (`[main]`)                                      | off     |
+| `blocked_files`      | No configured blocked paths are changed.                                                                                             | `enabled`, `paths`                                                   | off     |
+| `title_length`       | The trimmed title meets the minimum length.                                                                                          | `enabled`, `min_length` (positive integer, default 10)               | off     |
+| `work_in_progress`   | Fails while the title contains WIP or do not merge.                                                                                  | `enabled`                                                            | off     |
+| `conventional_title` | The title has an allowed type and a non-empty subject.                                                                               | `enabled`, `types`                                                   | off     |
+| `config_valid`       | Validates changes to RepoHerd's own configuration file at the pull request's head commit.                                            | `enabled`                                                            | on      |
+
+Enable `conventional_title` to require titles like `fix: handle empty input` or `feat(api)!: remove legacy routes`.
+The scope in parentheses and the breaking change marker (`!`) are both optional. Include a space after the colon.
+
+By default, the allowed types are `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`, and `revert`.
+Set `types` to a non-empty list to replace the defaults:
+
+```yaml
+checks:
+  conventional_title:
+    enabled: true
+    types: [feat, fix, docs]
+```
 
 GitHub only lists the first 250 commits of a pull request, so `signed_off` skips commits beyond that limit.
 For example, require contributors to describe their changes and how they tested them:

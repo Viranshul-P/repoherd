@@ -51795,6 +51795,7 @@ ${welcomeMessage}` : ""),
   openPrCount: (count, max) => `Open pull requests: ${count} of ${max} allowed.`,
   tooManyOpenPrs: (numbers, max) => `Your open pull requests (${list(numbers)}) exceed the limit of ${max}. Please finish one first.`,
   titleLengthOk: () => "Title looks good.",
+  workInProgress: "This pull request is marked as work in progress. Remove it from the title when it is ready for review, or change the pull request to a draft while you finish it.",
   titleTooShort: (min) => `Please describe the change in a title of at least ${min} character${min === 1 ? "" : "s"}.`,
   linkedIssueFound: (issues) => `Closes ${list(issues)}.`,
   linkedIssueMissing: () => "No linked issue. Add `Closes #123` (with the real issue number) to the pull request description.",
@@ -52020,6 +52021,17 @@ var titleLength = defineCheck({
   }
 });
 
+// src/checks/work-in-progress.ts
+var workInProgress = defineCheck({
+  id: "work_in_progress",
+  title: "Work in progress",
+  config: external_exports.strictObject({ enabled: external_exports.boolean().default(false) }),
+  async run(pr) {
+    const marked = /(?<![\w-])(wip|do not merge)(?![\w-])/i.test(pr.title);
+    return marked ? { passed: false, message: messages.workInProgress } : { passed: true, message: "Title does not say work in progress." };
+  }
+});
+
 // src/checks/index.ts
 var CHECKS = [
   linkedIssue,
@@ -52032,7 +52044,8 @@ var CHECKS = [
   maxChangedLines,
   targetBranch,
   blockedFiles,
-  titleLength
+  titleLength,
+  workInProgress
 ];
 
 // src/presets/swoc.ts
@@ -52157,6 +52170,29 @@ function parseConfig(text) {
 // src/context.ts
 var PR_ACTIONS = ["opened", "edited", "synchronize", "reopened", "ready_for_review"];
 var MAINTAINER_ROLES = ["OWNER", "MEMBER", "COLLABORATOR"];
+function mapPullRequest(base, action, pr) {
+  return {
+    ...base,
+    kind: "pull_request",
+    action,
+    requestedReviewers: (pr.requested_reviewers ?? []).map((r) => String(r.login ?? "")),
+    requestedTeams: (pr.requested_teams ?? []).map((t) => String(t.slug ?? t.name ?? "")),
+    isDraft: Boolean(pr.draft),
+    authorIsBot: pr.user?.type === "Bot",
+    pr: {
+      number: pr.number,
+      title: String(pr.title ?? ""),
+      body: String(pr.body ?? ""),
+      author: String(pr.user?.login ?? ""),
+      authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
+      headSha: String(pr.head?.sha ?? ""),
+      headBranch: String(pr.head?.ref ?? ""),
+      fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
+      changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
+      baseBranch: String(pr.base?.ref ?? "")
+    }
+  };
+}
 function toEvent(ctx) {
   if (ctx.eventName === "schedule") return { kind: "schedule", owner: ctx.repo.owner, repo: ctx.repo.repo };
   const base = {
@@ -52181,28 +52217,22 @@ function toEvent(ctx) {
   }
   const isPrEvent = ctx.eventName === "pull_request_target" || ctx.eventName === "pull_request";
   if (isPrEvent && PR_ACTIONS.includes(p.action) && p.pull_request) {
-    const pr = p.pull_request;
-    return {
-      ...base,
-      kind: "pull_request",
-      action: p.action,
-      requestedReviewers: (pr.requested_reviewers ?? []).map((r) => String(r.login ?? "")),
-      requestedTeams: (pr.requested_teams ?? []).map((t) => String(t.slug ?? t.name ?? "")),
-      isDraft: Boolean(pr.draft),
-      authorIsBot: pr.user?.type === "Bot",
-      pr: {
-        number: pr.number,
-        title: String(pr.title ?? ""),
-        body: String(pr.body ?? ""),
-        author: String(pr.user?.login ?? ""),
-        authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
-        headSha: String(pr.head?.sha ?? ""),
-        headBranch: String(pr.head?.ref ?? ""),
-        fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
-        changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
-        baseBranch: String(pr.base?.ref ?? "")
-      }
-    };
+    return mapPullRequest(base, p.action, p.pull_request);
+  }
+  if (ctx.eventName === "workflow_run" && p.action === "completed" && p.workflow_run?.event === "pull_request") {
+    const run = p.workflow_run;
+    const headOwner = run.head_repository?.owner?.login;
+    const headBranch = run.head_branch;
+    const headSha = run.head_sha;
+    if (headOwner && headBranch && headSha) {
+      return {
+        ...base,
+        kind: "workflow_run",
+        headOwner: String(headOwner),
+        headBranch: String(headBranch),
+        headSha: String(headSha)
+      };
+    }
   }
   if (ctx.eventName === "issues" && (p.action === "opened" || p.action === "edited") && p.issue) {
     const issue3 = p.issue;
@@ -52911,6 +52941,18 @@ var OctokitGitHub = class {
     const found = comments.find((c) => c.user?.type === "Bot" && c.body?.includes(marker2));
     return found ? found.id : null;
   }
+  async findOpenPullRequestByHead(headOwner, headBranch, headSha) {
+    const { data: pulls } = await this.octokit.rest.pulls.list({
+      ...this.r,
+      state: "open",
+      head: `${headOwner}:${headBranch}`,
+      per_page: 10
+    });
+    const match = pulls.find((p) => p.head.sha === headSha);
+    if (!match) return null;
+    const { data: full } = await this.octokit.rest.pulls.get({ ...this.r, pull_number: match.number });
+    return full.head.sha === headSha ? full : null;
+  }
   async comment(issue3, body) {
     await this.octokit.rest.issues.createComment({ ...this.r, issue_number: issue3, body });
   }
@@ -52957,12 +52999,27 @@ var OctokitGitHub = class {
 async function main() {
   const token = getInput("github-token", { required: true });
   const configPath = getInput("config-path") || ".github/repoherd.yml";
-  const event = toEvent(context2);
-  if (event.kind === "unsupported") {
-    info(`repoherd: nothing to do for ${event.name}.`);
+  const rawEvent = toEvent(context2);
+  if (rawEvent.kind === "unsupported") {
+    info(`repoherd: nothing to do for ${rawEvent.name}.`);
     return;
   }
-  const gh = new OctokitGitHub(getOctokit(token), event.owner, event.repo);
+  const gh = new OctokitGitHub(getOctokit(token), rawEvent.owner, rawEvent.repo);
+  let event = rawEvent;
+  if (rawEvent.kind === "workflow_run") {
+    const pr = await gh.findOpenPullRequestByHead(rawEvent.headOwner, rawEvent.headBranch, rawEvent.headSha);
+    if (!pr) {
+      info(
+        `repoherd: no open pull request matching ${rawEvent.headOwner}:${rawEvent.headBranch} at ${rawEvent.headSha}.`
+      );
+      return;
+    }
+    event = mapPullRequest(
+      { owner: rawEvent.owner, repo: rawEvent.repo, defaultBranch: rawEvent.defaultBranch },
+      "synchronize",
+      pr
+    );
+  }
   const config2 = await loadConfig(event, configPath, gh);
   info(`repoherd: mode=${config2.mode}, event=${event.kind}`);
   if (config2.mode === "off") return;

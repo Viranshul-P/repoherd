@@ -92,6 +92,11 @@ export const messages = {
   checksStatusSkippedBot: "Not checked: opened by a bot",
   checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
+  conventionalTitleOk: () => "The title follows Conventional Commits.",
+  conventionalTitleInvalid: (prefix: string, subject: string) => {
+    const example = `${prefix}: ${subject || "describe the change"}`;
+    return `Use a Conventional Commits title with a type and a subject. For example, ${code(example)}`;
+  },
   allSignedOff: () => "All non-merge commits are signed off.",
   missingSignOff: (ids: string[]) =>
     `Missing sign-off on ${ids.join(", ")}. Use \`git rebase --signoff\` to add a \`Signed-off-by: Name <email>\` line to each commit.`,
@@ -99,6 +104,8 @@ export const messages = {
   tooManyOpenPrs: (numbers: number[], max: number) =>
     `Your open pull requests (${list(numbers)}) exceed the limit of ${max}. Please finish one first.`,
   titleLengthOk: () => "Title looks good.",
+  workInProgress:
+    "This pull request is marked as work in progress. Remove it from the title when it is ready for review, or change the pull request to a draft while you finish it.",
   titleTooShort: (min: number) =>
     `Please describe the change in a title of at least ${min} character${min === 1 ? "" : "s"}.`,
   linkedIssueFound: (issues: number[]) => `Closes ${list(issues)}.`,

@@ -1,3 +1,4 @@
+import { conventionalTitle } from "./conventional-title.js";
 import { duplicatePr } from "./duplicate-pr.js";
 import { authorAssigned } from "./author-assigned.js";
 import { blockedFiles } from "./blocked-files.js";
@@ -9,6 +10,7 @@ import { templateFilled } from "./template-filled.js";
 import { maxChangedLines } from "./max-changed-lines.js";
 import { targetBranch } from "./target-branch.js";
 import { titleLength } from "./title-length.js";
+import { workInProgress } from "./work-in-progress.js";
 import { configValid } from "./config-valid.js";
 import type { Check } from "./types.js";
 
@@ -18,6 +20,7 @@ import type { Check } from "./types.js";
  */
 export const CHECKS: Check<any>[] = [
   linkedIssue,
+  conventionalTitle,
   signedOff,
   maxOpenPrs,
   sourceBranch,
@@ -28,5 +31,6 @@ export const CHECKS: Check<any>[] = [
   targetBranch,
   blockedFiles,
   titleLength,
+  workInProgress,
   configValid,
 ];

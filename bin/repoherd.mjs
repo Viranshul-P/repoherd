@@ -14,9 +14,9 @@ const USAGE = `Usage:
       Opens a pull request in its own folder (a git worktree), next to your repository.
       Your current branch and unsaved work stay untouched. The URL must match the selected remote. The default remote is "origin".
 
-  repoherd clean <pull request number>
+  repoherd clean <number | #number | GitHub pull request URL>
       Removes the folder created by "repoherd review" using git worktree remove.
-      Refuses if there are unsaved changes.
+      Refuses if there are unsaved changes. The URL must match the "origin" remote.
 
   repoherd --help | -h | help
       Shows this help message.
@@ -134,7 +134,7 @@ function parsePullRequest(value) {
   };
 }
 
-function review(input, remote) {
+function pullRequestNumber(input, remote) {
   const { number: pr, repository, repositoryLabel } = parsePullRequest(input);
   if (repository) {
     // Never include the remote URL in an error: HTTPS remotes may contain credentials.
@@ -151,6 +151,11 @@ function review(input, remote) {
       );
     }
   }
+  return pr;
+}
+
+function review(input, remote) {
+  const pr = pullRequestNumber(input, remote);
   const folder = `${git("rev-parse", "--show-toplevel")}-pr-${pr}`;
   if (existsSync(folder)) {
     throw new Error(`${folder} already exists. Remove it first: git worktree remove "${folder}"`);
@@ -161,10 +166,11 @@ function review(input, remote) {
   ${folder}
 
 None of its code has been run. Read the changes before you install or test anything.
-When you're done: git worktree remove "${folder}"`);
+When you're done: repoherd clean ${pr}`);
 }
 
-function clean(pr) {
+function clean(input) {
+  const pr = pullRequestNumber(input, "origin");
   const folder = `${git("rev-parse", "--show-toplevel")}-pr-${pr}`;
   if (!existsSync(folder)) {
     throw new Error(`No folder to remove at ${folder}`);
@@ -177,13 +183,13 @@ const [command, ...args] = process.argv.slice(2);
 const isHelp = (command === "--help" || command === "-h" || command === "help") && args.length === 0;
 const isVersion = command === "--version" && args.length === 0;
 const isInit = command === "init" && args.length === 0;
-const reviewInput = args[0] ?? "";
-const isReviewInput =
-  /^[1-9]\d*$/.test(reviewInput) ||
-  /^#[1-9]\d*$/.test(reviewInput) ||
-  /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/[1-9]\d*(?:\/.*)?(?:\?.*)?(?:#.*)?$/i.test(reviewInput);
-const isReview = command === "review" && isReviewInput && args.length <= 2;
-const isClean = command === "clean" && /^[1-9]\d*$/.test(args[0] ?? "") && args.length === 1;
+const prInput = args[0] ?? "";
+const isPrInput =
+  /^[1-9]\d*$/.test(prInput) ||
+  /^#[1-9]\d*$/.test(prInput) ||
+  /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/[1-9]\d*(?:\/.*)?(?:\?.*)?(?:#.*)?$/i.test(prInput);
+const isReview = command === "review" && isPrInput && args.length <= 2;
+const isClean = command === "clean" && isPrInput && args.length === 1;
 if (isHelp) {
   console.log(USAGE);
   process.exit(0);
