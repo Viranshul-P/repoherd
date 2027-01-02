@@ -91,6 +91,8 @@ export const messages = {
   checksStatusPassed: "All RepoHerd checks passed",
   checksStatusSkippedBot: "Not checked: opened by a bot",
   checksStatusSkippedMaintainer: "Not checked: opened by a maintainer",
+  checksStatusSkippedLabel: "Not checked: skipped by a maintainer",
+  checksSkippedLabel: "A maintainer skipped the RepoHerd checks using the configured label.",
   checksStatusFailed: (failed: string[]) => `Failing: ${failed.join(", ")}`,
   conventionalTitleOk: () => "The title follows Conventional Commits.",
   conventionalTitleInvalid: (prefix: string, subject: string) => {

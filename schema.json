@@ -32,6 +32,7 @@
       "properties": {
         "enabled": { "default": true, "type": "boolean" },
         "skip_maintainers": { "default": true, "type": "boolean" },
+        "skip_label": { "default": "", "type": "string" },
         "linked_issue": {
           "default": {},
           "type": "object",

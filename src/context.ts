@@ -25,6 +25,17 @@ export type Event =
       authorIsBot: boolean;
     }
   | {
+      kind: "pull_request_label";
+      owner: string;
+      repo: string;
+      defaultBranch: string;
+      action: "labeled" | "unlabeled";
+      label: string;
+      pr: PullRequest;
+      isDraft: boolean;
+      authorIsBot: boolean;
+    }
+  | {
       kind: "issue";
       owner: string;
       repo: string;
@@ -122,6 +133,24 @@ export function toEvent(ctx: RawContext): Event {
   }
   // pull_request_target is the one to use: it has a write token and runs the base branch's code.
   const isPrEvent = ctx.eventName === "pull_request_target" || ctx.eventName === "pull_request";
+  if (
+    isPrEvent &&
+    (p.action === "labeled" || p.action === "unlabeled") &&
+    p.pull_request &&
+    typeof p.label?.name === "string"
+  ) {
+    const event = mapPullRequest(base, p.action, p.pull_request);
+    return {
+      ...base,
+      kind: "pull_request_label",
+      action: p.action,
+      label: p.label.name,
+      pr: event.pr,
+      isDraft: event.isDraft,
+      authorIsBot: event.authorIsBot,
+    };
+  }
+
   if (isPrEvent && PR_ACTIONS.includes(p.action) && p.pull_request) {
     return mapPullRequest(base, p.action, p.pull_request);
   }

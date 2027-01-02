@@ -85,6 +85,8 @@ If no open pull request matches that exact `owner:branch` and `head_sha` (or if 
 
 **Known limits of this alternative:**
 
+- Changes to `checks.skip_label` on a pull request take effect on the next push or edit, rather than immediately.
+
 - **`reviewers` does not run** in this setup because RepoHerd processes the matched PR with action `synchronize` rather than `opened`.
 - **`thank_first_merge` does not work** in this setup because a closed pull request is never looked up.
 - **First-time contributors:** GitHub holds the `pull_request` trigger workflow until a maintainer approves it, so RepoHerd runs only after approval.

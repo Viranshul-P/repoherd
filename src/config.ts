@@ -31,6 +31,7 @@ const ChecksSchema = z.strictObject({
   enabled: z.boolean().default(true),
   // Maintainers' own PRs are not gated by default.
   skip_maintainers: z.boolean().default(true),
+  skip_label: z.string().default(""),
   ...Object.fromEntries(CHECKS.map((c) => [c.id, c.config.prefault({})])),
 });
 
