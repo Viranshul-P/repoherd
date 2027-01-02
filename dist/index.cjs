@@ -52035,6 +52035,38 @@ var CHECKS = [
   titleLength
 ];
 
+// src/presets/swoc.ts
+var swoc = {
+  claims: {
+    required_labels: ["SWoC27"]
+  },
+  checks: {
+    author_assigned: { enabled: true },
+    duplicate_pr: { enabled: true }
+  }
+};
+
+// src/presets/index.ts
+var PRESET_NAMES = ["swoc"];
+var PRESETS = {
+  swoc
+};
+function isPlainObject4(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function mergePreset(defaults2, overrides) {
+  const out = { ...defaults2 };
+  for (const [key, value] of Object.entries(overrides)) {
+    const base = out[key];
+    if (isPlainObject4(base) && isPlainObject4(value)) {
+      out[key] = mergePreset(base, value);
+    } else if (value !== void 0) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
 // src/config.ts
 var StaleClaimsSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(false),
@@ -52061,7 +52093,9 @@ var ChecksSchema = external_exports.strictObject({
 var PrSizeSchema = external_exports.strictObject({
   enabled: external_exports.boolean().default(false),
   small_max: external_exports.number().int().min(1).default(50),
-  medium_max: external_exports.number().int().min(1).default(250)
+  medium_max: external_exports.number().int().min(1).default(250),
+  // Files or folders (ending with "/") whose lines don't count.
+  ignore: external_exports.array(external_exports.string().min(1)).default([])
 }).refine((config2) => config2.small_max < config2.medium_max, {
   message: "small_max must be less than medium_max",
   path: ["small_max"]
@@ -52082,6 +52116,7 @@ var KindLabelsSchema = external_exports.strictObject({
 var ConfigSchema = external_exports.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: external_exports.enum(["off", "shadow", "active"]).default("shadow"),
+  program: external_exports.enum(PRESET_NAMES).optional(),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
@@ -52098,7 +52133,20 @@ async function loadConfig(event, path, reader) {
 }
 function parseConfig(text) {
   const raw = text === null ? {} : (0, import_yaml.parse)(text) ?? {};
-  const result = ConfigSchema.safeParse(raw);
+  let candidate = raw;
+  if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && "program" in raw && raw.program !== void 0) {
+    const program = raw.program;
+    if (typeof program !== "string" || !(program in PRESETS)) {
+      throw new Error(
+        `Invalid repoherd config: program: unknown preset ${JSON.stringify(program)} (expected one of: ${PRESET_NAMES.join(", ")})`
+      );
+    }
+    candidate = mergePreset(
+      PRESETS[program],
+      raw
+    );
+  }
+  const result = ConfigSchema.safeParse(candidate);
   if (!result.success) {
     const problems = result.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
     throw new Error(`Invalid repoherd config: ${problems}`);
@@ -52109,6 +52157,29 @@ function parseConfig(text) {
 // src/context.ts
 var PR_ACTIONS = ["opened", "edited", "synchronize", "reopened", "ready_for_review"];
 var MAINTAINER_ROLES = ["OWNER", "MEMBER", "COLLABORATOR"];
+function mapPullRequest(base, action, pr) {
+  return {
+    ...base,
+    kind: "pull_request",
+    action,
+    requestedReviewers: (pr.requested_reviewers ?? []).map((r) => String(r.login ?? "")),
+    requestedTeams: (pr.requested_teams ?? []).map((t) => String(t.slug ?? t.name ?? "")),
+    isDraft: Boolean(pr.draft),
+    authorIsBot: pr.user?.type === "Bot",
+    pr: {
+      number: pr.number,
+      title: String(pr.title ?? ""),
+      body: String(pr.body ?? ""),
+      author: String(pr.user?.login ?? ""),
+      authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
+      headSha: String(pr.head?.sha ?? ""),
+      headBranch: String(pr.head?.ref ?? ""),
+      fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
+      changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
+      baseBranch: String(pr.base?.ref ?? "")
+    }
+  };
+}
 function toEvent(ctx) {
   if (ctx.eventName === "schedule") return { kind: "schedule", owner: ctx.repo.owner, repo: ctx.repo.repo };
   const base = {
@@ -52133,28 +52204,22 @@ function toEvent(ctx) {
   }
   const isPrEvent = ctx.eventName === "pull_request_target" || ctx.eventName === "pull_request";
   if (isPrEvent && PR_ACTIONS.includes(p.action) && p.pull_request) {
-    const pr = p.pull_request;
-    return {
-      ...base,
-      kind: "pull_request",
-      action: p.action,
-      requestedReviewers: (pr.requested_reviewers ?? []).map((r) => String(r.login ?? "")),
-      requestedTeams: (pr.requested_teams ?? []).map((t) => String(t.slug ?? t.name ?? "")),
-      isDraft: Boolean(pr.draft),
-      authorIsBot: pr.user?.type === "Bot",
-      pr: {
-        number: pr.number,
-        title: String(pr.title ?? ""),
-        body: String(pr.body ?? ""),
-        author: String(pr.user?.login ?? ""),
-        authorIsMaintainer: MAINTAINER_ROLES.includes(pr.author_association),
-        headSha: String(pr.head?.sha ?? ""),
-        headBranch: String(pr.head?.ref ?? ""),
-        fromFork: pr.head?.repo == null || pr.head.repo.full_name !== pr.base?.repo?.full_name,
-        changedLines: Number(pr.additions ?? 0) + Number(pr.deletions ?? 0),
-        baseBranch: String(pr.base?.ref ?? "")
-      }
-    };
+    return mapPullRequest(base, p.action, p.pull_request);
+  }
+  if (ctx.eventName === "workflow_run" && p.action === "completed" && p.workflow_run?.event === "pull_request") {
+    const run = p.workflow_run;
+    const headOwner = run.head_repository?.owner?.login;
+    const headBranch = run.head_branch;
+    const headSha = run.head_sha;
+    if (headOwner && headBranch && headSha) {
+      return {
+        ...base,
+        kind: "workflow_run",
+        headOwner: String(headOwner),
+        headBranch: String(headBranch),
+        headSha: String(headSha)
+      };
+    }
   }
   if (ctx.eventName === "issues" && (p.action === "opened" || p.action === "edited") && p.issue) {
     const issue3 = p.issue;
@@ -52506,10 +52571,17 @@ function sizeLabel(changedLines, limits) {
   if (changedLines <= limits.medium_max) return "size: M";
   return "size: L";
 }
+async function countedLines(pr, total, ignore, reader) {
+  if (ignore.length === 0) return total;
+  const ignored = (await reader.fileChanges(pr)).filter(
+    ({ path }) => ignore.some((entry) => entry.endsWith("/") ? path.startsWith(entry) : path === entry)
+  );
+  return ignored.reduce((left, file2) => left - file2.lines, total);
+}
 async function runPrSize(event, config2, reader) {
   if (event.kind !== "pull_request" || !config2.pr_size.enabled || event.authorIsBot) return [];
   const { number: number4, changedLines } = event.pr;
-  const wanted = sizeLabel(changedLines, config2.pr_size);
+  const wanted = sizeLabel(await countedLines(number4, changedLines, config2.pr_size.ignore, reader), config2.pr_size);
   const current = (await reader.issue(number4)).labels;
   const actions = SIZE_LABELS.filter((l) => l !== wanted && current.includes(l)).map((label2) => ({
     type: "removeLabel",
@@ -52735,6 +52807,14 @@ var OctokitGitHub = class {
       )
     ];
   }
+  async fileChanges(pr) {
+    const files = await this.octokit.paginate(this.octokit.rest.pulls.listFiles, {
+      ...this.r,
+      pull_number: pr,
+      per_page: 100
+    });
+    return files.map((file2) => ({ path: file2.filename, lines: file2.changes }));
+  }
   async openIssuesAssignedTo(login) {
     const items = await this.octokit.paginate(this.octokit.rest.issues.listForRepo, {
       ...this.r,
@@ -52848,6 +52928,18 @@ var OctokitGitHub = class {
     const found = comments.find((c) => c.user?.type === "Bot" && c.body?.includes(marker2));
     return found ? found.id : null;
   }
+  async findOpenPullRequestByHead(headOwner, headBranch, headSha) {
+    const { data: pulls } = await this.octokit.rest.pulls.list({
+      ...this.r,
+      state: "open",
+      head: `${headOwner}:${headBranch}`,
+      per_page: 10
+    });
+    const match = pulls.find((p) => p.head.sha === headSha);
+    if (!match) return null;
+    const { data: full } = await this.octokit.rest.pulls.get({ ...this.r, pull_number: match.number });
+    return full.head.sha === headSha ? full : null;
+  }
   async comment(issue3, body) {
     await this.octokit.rest.issues.createComment({ ...this.r, issue_number: issue3, body });
   }
@@ -52894,12 +52986,27 @@ var OctokitGitHub = class {
 async function main() {
   const token = getInput("github-token", { required: true });
   const configPath = getInput("config-path") || ".github/repoherd.yml";
-  const event = toEvent(context2);
-  if (event.kind === "unsupported") {
-    info(`repoherd: nothing to do for ${event.name}.`);
+  const rawEvent = toEvent(context2);
+  if (rawEvent.kind === "unsupported") {
+    info(`repoherd: nothing to do for ${rawEvent.name}.`);
     return;
   }
-  const gh = new OctokitGitHub(getOctokit(token), event.owner, event.repo);
+  const gh = new OctokitGitHub(getOctokit(token), rawEvent.owner, rawEvent.repo);
+  let event = rawEvent;
+  if (rawEvent.kind === "workflow_run") {
+    const pr = await gh.findOpenPullRequestByHead(rawEvent.headOwner, rawEvent.headBranch, rawEvent.headSha);
+    if (!pr) {
+      info(
+        `repoherd: no open pull request matching ${rawEvent.headOwner}:${rawEvent.headBranch} at ${rawEvent.headSha}.`
+      );
+      return;
+    }
+    event = mapPullRequest(
+      { owner: rawEvent.owner, repo: rawEvent.repo, defaultBranch: rawEvent.defaultBranch },
+      "synchronize",
+      pr
+    );
+  }
   const config2 = await loadConfig(event, configPath, gh);
   info(`repoherd: mode=${config2.mode}, event=${event.kind}`);
   if (config2.mode === "off") return;

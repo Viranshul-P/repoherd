@@ -68,9 +68,9 @@ Keep the repository tidy.
 
 - ✅ One-command install with `repoherd init`, autocomplete in editors, example configs
 - ✅ Tests on Linux, Windows and macOS
-- Easier setup: docs site ([#16](https://github.com/Viranshul-P/repoherd/issues/16)), autocomplete in new config files ([#124](https://github.com/Viranshul-P/repoherd/issues/124)), more example configs ([#125](https://github.com/Viranshul-P/repoherd/issues/125)), every check explained for contributors ([#122](https://github.com/Viranshul-P/repoherd/issues/122))
+- Easier setup: docs site ([#16](https://github.com/Viranshul-P/repoherd/issues/16)), autocomplete in new config files ([#124](https://github.com/Viranshul-P/repoherd/issues/124)), every check explained for contributors ([#122](https://github.com/Viranshul-P/repoherd/issues/122))
 - Safer changes: tests for the GitHub client ([#66](https://github.com/Viranshul-P/repoherd/issues/66)), one failing feature doesn't stop the others ([#127](https://github.com/Viranshul-P/repoherd/issues/127))
-- Programs such as Social Winter of Code: ready-made settings ([#21](https://github.com/Viranshul-P/repoherd/issues/21)), copy labels on merge ([#22](https://github.com/Viranshul-P/repoherd/issues/22)), setup guide ([#7](https://github.com/Viranshul-P/repoherd/issues/7))
+- Programs such as Social Winter of Code: ✅ ready-made settings for SWoC, more programs next, copy labels on merge ([#22](https://github.com/Viranshul-P/repoherd/issues/22)), setup guide ([#7](https://github.com/Viranshul-P/repoherd/issues/7))
 
 ## What comes first
 

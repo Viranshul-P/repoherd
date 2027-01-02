@@ -12,6 +12,7 @@ export function fakeReader(overrides: Partial<Reader> = {}): Reader {
     openPullRequests: async () => [],
     issue: async () => openIssue,
     changedFiles: async () => [],
+    fileChanges: async () => [],
     openIssuesAssignedTo: async () => [],
     openAssignedIssues: async () => [],
     issueTimeline: async () => [],
@@ -20,6 +21,7 @@ export function fakeReader(overrides: Partial<Reader> = {}): Reader {
     linkedIssues: async () => [],
     mergedPullRequestsBy: async () => [],
     openPullRequestsClosing: async () => [],
+    findOpenPullRequestByHead: async () => null,
     findBotComment: async () => null,
     ...overrides,
   };

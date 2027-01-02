@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CHECKS } from "./checks/index.js";
 import type { Event } from "./context.js";
 import type { Reader } from "./github.js";
+import { PRESET_NAMES, PRESETS, mergePreset } from "./presets/index.js";
 
 const StaleClaimsSchema = z
   .strictObject({
@@ -38,6 +39,8 @@ const PrSizeSchema = z
     enabled: z.boolean().default(false),
     small_max: z.number().int().min(1).default(50),
     medium_max: z.number().int().min(1).default(250),
+    // Files or folders (ending with "/") whose lines don't count.
+    ignore: z.array(z.string().min(1)).default([]),
   })
   .refine((config) => config.small_max < config.medium_max, {
     message: "small_max must be less than medium_max",
@@ -64,6 +67,7 @@ const KindLabelsSchema = z.strictObject({
 export const ConfigSchema = z.strictObject({
   // shadow = only report what would happen. The safe default until a maintainer opts in.
   mode: z.enum(["off", "shadow", "active"]).default("shadow"),
+  program: z.enum(PRESET_NAMES).optional(),
   claims: ClaimsSchema.prefault({}),
   checks: ChecksSchema.prefault({}),
   pr_size: PrSizeSchema.prefault({}),
@@ -87,7 +91,20 @@ export async function loadConfig(event: Event, path: string, reader: Reader): Pr
 /** Parse the YAML text of the config file. `null` (no file) gives the defaults. */
 export function parseConfig(text: string | null): Config {
   const raw = text === null ? {} : (parse(text) ?? {});
-  const result = ConfigSchema.safeParse(raw);
+  let candidate: unknown = raw;
+  if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && "program" in raw && raw.program !== undefined) {
+    const program = (raw as Record<string, unknown>).program;
+    if (typeof program !== "string" || !(program in PRESETS)) {
+      throw new Error(
+        `Invalid repoherd config: program: unknown preset ${JSON.stringify(program)} (expected one of: ${PRESET_NAMES.join(", ")})`,
+      );
+    }
+    candidate = mergePreset(
+      PRESETS[program as keyof typeof PRESETS] as Record<string, unknown>,
+      raw as Record<string, unknown>,
+    );
+  }
+  const result = ConfigSchema.safeParse(candidate);
   if (!result.success) {
     const problems = result.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
     throw new Error(`Invalid repoherd config: ${problems}`);

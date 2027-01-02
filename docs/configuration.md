@@ -39,6 +39,7 @@ pr_size:
   enabled: true # default false
   small_max: 50
   medium_max: 250
+  ignore: [package-lock.json, dist/] # lines here do not count (default none)
 
 kind_labels:
   enabled: true # default false
@@ -64,6 +65,21 @@ Add this as the first line of `.github/repoherd.yml`:
 ```
 
 Your editor then suggests option names and values, and underlines typos. In VS Code this needs the [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml).
+
+## Contribution-program presets: `program`
+
+Set `program` to load defaults for a contribution program. Presets never set `mode` — you still decide when RepoHerd moves from `shadow` to `active`.
+
+```yaml
+program: swoc
+mode: active
+```
+
+| Preset | Official source                                                                                                         | Defaults applied                                                                                                |
+| ------ | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `swoc` | [Organizer's SWoC27 label post](https://blog.praveen.science/i-launched-a-portal-at-3-am-and-cloudflare-served-a-ghost) | `claims.required_labels: [SWoC27]`, `checks.author_assigned.enabled: true`, `checks.duplicate_pr.enabled: true` |
+
+Your own settings always win: nested objects merge, and lists/values are replaced wholesale (for example, `claims: { required_labels: [] }` clears the preset's required label).
 
 ## Issue claims: `claims`
 
@@ -155,7 +171,7 @@ with instructions to restore the blocked files.
 
 ## Size labels: `pr_size`
 
-Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more). Lock files and generated files count too.
+Adds one label to each pull request and keeps it up to date: `size: S` (up to 50 changed lines), `size: M` (up to 250) or `size: L` (more).
 
 The size limits are configurable using `pr_size.small_max` (default 50)
 and `pr_size.medium_max` (default 250). Both must be positive integers,
@@ -163,6 +179,11 @@ and `small_max` must be less than `medium_max`.
 
 The small and medium limits are inclusive. Pull requests exceeding
 `medium_max` receive the `size: L` label.
+
+Lock files and generated files count too, unless you list them in
+`pr_size.ignore` (default `[]`). A path that ends with `/` means the whole
+folder. Anything else is one exact file. A renamed file is matched by its new
+name.
 
 ## Kind labels: `kind_labels`
 

@@ -65,6 +65,7 @@ describe("parseConfig", () => {
         enabled: false,
         small_max: 50,
         medium_max: 250,
+        ignore: [],
       },
       needs_info: {
         enabled: false,
@@ -257,5 +258,16 @@ describe("loadConfig", () => {
     });
     await expect(loadConfig(schedule, "custom.yml", reader)).rejects.toThrow("no access");
     expect(readFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("pr_size.ignore", () => {
+  it("accepts files and folders", () => {
+    const config = parseConfig("pr_size: { ignore: [package-lock.json, dist/] }");
+    expect(config.pr_size.ignore).toEqual(["package-lock.json", "dist/"]);
+  });
+
+  it.each(["dist/", "[1]", '[""]'])("rejects %s", (value) => {
+    expect(() => parseConfig(`pr_size: { ignore: ${value} }`)).toThrow(/pr_size\.ignore/);
   });
 });
