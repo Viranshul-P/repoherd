@@ -14,34 +14,36 @@ Each job grows step by step. Pick any open issue, in any order.
 
 Who is working on what?
 
-- ✅ Claim with `/take`, give back with `/release`, limit per person
-- 🟢 Easy: `/help` ([#28](https://github.com/Viranshul-P/repoherd/issues/28)), `/assign` alias ([#5](https://github.com/Viranshul-P/repoherd/issues/5)), welcome message ([#6](https://github.com/Viranshul-P/repoherd/issues/6)), ignore hidden commands ([#59](https://github.com/Viranshul-P/repoherd/issues/59)), link to free issues ([#92](https://github.com/Viranshul-P/repoherd/issues/92))
-- 🟡 Medium: only allow some labels to be taken ([#14](https://github.com/Viranshul-P/repoherd/issues/14)), ask for details on empty issues ([#39](https://github.com/Viranshul-P/repoherd/issues/39)), a hint for `/take please` ([#65](https://github.com/Viranshul-P/repoherd/issues/65))
-- 🔴 Hard: remind and release stale claims ([#23](https://github.com/Viranshul-P/repoherd/issues/23)), release someone else's claim ([#20](https://github.com/Viranshul-P/repoherd/issues/20))
+- ✅ Claim with `/take`, give back with `/release`, limit per person, other words for both, `/help`, hints, welcome message, required labels
+- ✅ Maintainers can release someone else's claim with `/release @user`
+- ✅ Ask for details on empty issues, remind people about stale claims and free them
 
 ### 2. Pull request checks
 
 Does the pull request follow the project's rules?
 
-- ✅ Linked issue, one summary comment, one status
-- 🟢 Easy: title length ([#2](https://github.com/Viranshul-P/repoherd/issues/2)), description length ([#3](https://github.com/Viranshul-P/repoherd/issues/3)), conventional title ([#4](https://github.com/Viranshul-P/repoherd/issues/4)), very large pull requests ([#64](https://github.com/Viranshul-P/repoherd/issues/64)), work in progress ([#93](https://github.com/Viranshul-P/repoherd/issues/93))
-- 🟡 Medium: author assigned ([#10](https://github.com/Viranshul-P/repoherd/issues/10)), template filled ([#11](https://github.com/Viranshul-P/repoherd/issues/11)), duplicates ([#12](https://github.com/Viranshul-P/repoherd/issues/12)), too many open PRs ([#13](https://github.com/Viranshul-P/repoherd/issues/13)), valid config ([#15](https://github.com/Viranshul-P/repoherd/issues/15)), sign-off ([#33](https://github.com/Viranshul-P/repoherd/issues/33)), blocked files ([#34](https://github.com/Viranshul-P/repoherd/issues/34)), target branch ([#67](https://github.com/Viranshul-P/repoherd/issues/67)), source branch ([#97](https://github.com/Viranshul-P/repoherd/issues/97)), a status for skipped pull requests ([#98](https://github.com/Viranshul-P/repoherd/issues/98))
+- ✅ One summary comment and one status
+- ✅ Checks for: linked issue, title length, assigned author, filled template, duplicates, open pull requests per person, size, sign-off, blocked files, source and target branch
+- 🟢 Easy: description length ([#3](https://github.com/Viranshul-P/repoherd/issues/3)), conventional title ([#4](https://github.com/Viranshul-P/repoherd/issues/4)), work in progress ([#93](https://github.com/Viranshul-P/repoherd/issues/93))
+- 🟡 Medium: valid config ([#15](https://github.com/Viranshul-P/repoherd/issues/15))
 - 🔴 Hard: protected paths for newcomers ([#19](https://github.com/Viranshul-P/repoherd/issues/19)), easier setup ([#27](https://github.com/Viranshul-P/repoherd/issues/27))
 
 ### 3. Reviews
 
 Help the maintainer review faster.
 
-- ✅ Size labels, and opening a pull request in its own worktree
-- 🟢 Easy: choose your own size limits ([#29](https://github.com/Viranshul-P/repoherd/issues/29)), clean up review folders ([#31](https://github.com/Viranshul-P/repoherd/issues/31)), `--help` and `--version` ([#60](https://github.com/Viranshul-P/repoherd/issues/60)), review by link ([#96](https://github.com/Viranshul-P/repoherd/issues/96))
-- 🟡 Medium: label by changed files ([#35](https://github.com/Viranshul-P/repoherd/issues/35)), ask a reviewer automatically ([#36](https://github.com/Viranshul-P/repoherd/issues/36)), leave files out of the size ([#99](https://github.com/Viranshul-P/repoherd/issues/99))
+- ✅ Size labels with your own limits, labels by changed files and by kind of change, and asking reviewers in turn
+- ✅ Opening a pull request in its own worktree, by number or link, and cleaning it up
+- 🟢 Easy: clean up review folders by link ([#123](https://github.com/Viranshul-P/repoherd/issues/123))
+- 🟡 Medium: leave files out of the size ([#99](https://github.com/Viranshul-P/repoherd/issues/99))
 - 🔴 Hard: plug in an AI reviewer, always optional ([#47](https://github.com/Viranshul-P/repoherd/issues/47))
 
 ### 4. Branches
 
 Keep pull requests ready to merge.
 
-- 🔴 Hard: spot conflicts and explain the rebase ([#42](https://github.com/Viranshul-P/repoherd/issues/42)), update a branch with `/update` ([#43](https://github.com/Viranshul-P/repoherd/issues/43))
+- ✅ Spot conflicts and explain the rebase
+- 🔴 Hard: update a branch with `/update` ([#43](https://github.com/Viranshul-P/repoherd/issues/43))
 
 ### 5. Tests
 
@@ -53,7 +55,7 @@ Make failed tests less painful.
 
 Merge what is safe, and leave the rest to a human.
 
-- 🟡 Medium: work out what kind of change it is ([#38](https://github.com/Viranshul-P/repoherd/issues/38)), thank first-time contributors ([#37](https://github.com/Viranshul-P/repoherd/issues/37))
+- ✅ Thank first-time contributors
 - 🔴 Hard: design merging by your own rules ([#46](https://github.com/Viranshul-P/repoherd/issues/46))
 
 ### 7. Housekeeping
@@ -64,10 +66,11 @@ Keep the repository tidy.
 
 ### Also: setup and contribution programs
 
-- ✅ One-command install with `repoherd init`
-- Easier setup: editor autocomplete ([#41](https://github.com/Viranshul-P/repoherd/issues/41)), example configs ([#32](https://github.com/Viranshul-P/repoherd/issues/32)), docs site ([#16](https://github.com/Viranshul-P/repoherd/issues/16)), document the inputs ([#62](https://github.com/Viranshul-P/repoherd/issues/62)), how to remove RepoHerd ([#63](https://github.com/Viranshul-P/repoherd/issues/63)), a page for contributors ([#95](https://github.com/Viranshul-P/repoherd/issues/95))
-- Safer changes: tests on Windows and macOS ([#61](https://github.com/Viranshul-P/repoherd/issues/61)), tests for the GitHub client ([#66](https://github.com/Viranshul-P/repoherd/issues/66)), working links in the docs ([#94](https://github.com/Viranshul-P/repoherd/issues/94))
-- Programs such as Social Winter of Code: ready-made settings ([#21](https://github.com/Viranshul-P/repoherd/issues/21)), copy labels on merge ([#22](https://github.com/Viranshul-P/repoherd/issues/22)), setup guide ([#7](https://github.com/Viranshul-P/repoherd/issues/7))
+- ✅ One-command install with `repoherd init`, autocomplete in editors, example configs
+- ✅ Tests on Linux, Windows and macOS
+- Easier setup: docs site ([#16](https://github.com/Viranshul-P/repoherd/issues/16)), autocomplete in new config files ([#124](https://github.com/Viranshul-P/repoherd/issues/124)), every check explained for contributors ([#122](https://github.com/Viranshul-P/repoherd/issues/122))
+- Safer changes: tests for the GitHub client ([#66](https://github.com/Viranshul-P/repoherd/issues/66)), one failing feature doesn't stop the others ([#127](https://github.com/Viranshul-P/repoherd/issues/127))
+- Programs such as Social Winter of Code: ✅ ready-made settings for SWoC, more programs next, copy labels on merge ([#22](https://github.com/Viranshul-P/repoherd/issues/22)), setup guide ([#7](https://github.com/Viranshul-P/repoherd/issues/7))
 
 ## What comes first
 

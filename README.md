@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Good first issues](https://img.shields.io/github/issues/Viranshul-P/repoherd/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Viranshul-P/repoherd/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 
-[Install](#install) · [FAQ](docs/faq.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Share an idea](https://github.com/Viranshul-P/repoherd/discussions/categories/ideas)
+[Install](#install) · [FAQ](docs/faq.md) · [For contributors](docs/for-contributors.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md) · [Share an idea](https://github.com/Viranshul-P/repoherd/discussions/categories/ideas)
 
 </div>
 
@@ -31,6 +31,26 @@ RepoHerd is a free GitHub Action that does those chores **by your rules**, on an
 | **Merging:** merge by your rules, then clean up    | 🔜 Planned |                                                          |
 | **Housekeeping:** reminders and a weekly summary   | 🔜 Planned |                                                          |
 
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/images/claim.png" alt="RepoHerd issue claiming with /take and /release" width="100%">
+      <br>
+      <sub>Claim or release an issue with a single comment.</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/images/checks.png" alt="RepoHerd pull request check comment" width="100%">
+      <br>
+      <sub>Get clear pull request checks that update as the work changes.</sub>
+    </td>
+  </tr>
+</table>
+
 Every job is split into small issues that anyone can pick up. See the [roadmap](ROADMAP.md).
 
 ## Install
@@ -51,10 +71,12 @@ Create `.github/workflows/repoherd.yml` with this content:
 ```yaml
 name: repoherd
 on:
+  issues:
+    types: [opened, edited]
   issue_comment:
     types: [created]
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened, ready_for_review, closed]
 
 permissions:
   contents: read
@@ -85,17 +107,25 @@ jobs:
 mode: active
 ```
 
-All options are in [docs/configuration.md](docs/configuration.md).
+All options are in [docs/configuration.md](docs/configuration.md). Ready-to-copy setups are in [docs/examples.md](docs/examples.md).
 
 ## Review a pull request in its own folder
 
-Run this inside your clone, with the number of the pull request:
+Run this inside your clone with a pull request number, `#number`, or a GitHub pull request URL for the same repository:
 
 ```bash
 npx github:Viranshul-P/repoherd review 123
+npx github:Viranshul-P/repoherd review "#123"
+npx github:Viranshul-P/repoherd review https://github.com/OWNER/REPO/pull/123/files
 ```
 
 It opens the pull request in a separate folder (a git worktree) next to your repository. Your own branch and unsaved work stay untouched, and nothing from the pull request is run.
+
+When you're done, remove the folder:
+
+```bash
+npx github:Viranshul-P/repoherd clean 123
+```
 
 ## Is it safe?
 

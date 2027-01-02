@@ -13,19 +13,33 @@ export const STATUS_CONTEXT = "repoherd/checks";
 type Ran = { check: Check<any>; result: CheckResult };
 
 /** Run every enabled check on a pull request, then report: one commit status and one summary comment. */
-export async function runChecks(event: Event, config: Config, reader: Reader): Promise<PlannedAction[]> {
+export async function runChecks(
+  event: Event,
+  config: Config,
+  reader: Reader,
+  configPath = ".github/repoherd.yml",
+): Promise<PlannedAction[]> {
   if (event.kind !== "pull_request" || !config.checks.enabled) return [];
-  if (event.isDraft || event.authorIsBot) return [];
+  if (event.isDraft) return []; // can't be merged yet, and the checks run once it's ready for review
   const { pr } = event;
-  if (config.checks.skip_maintainers && pr.authorIsMaintainer) return [];
+
+  // Per-check keys are added to the schema from CHECKS at runtime, so TypeScript can't see them.
+  const configOf = (check: Check<any>) => (config.checks as Record<string, unknown>)[check.id] as { enabled: boolean };
+  const enabled = CHECKS.filter((check) => configOf(check).enabled);
+  if (enabled.length === 0) return [];
+
+  // Skipped pull requests still get a status: without one they could never be merged when it's required.
+  const skipped = event.authorIsBot
+    ? m.checksStatusSkippedBot
+    : config.checks.skip_maintainers && pr.authorIsMaintainer
+      ? m.checksStatusSkippedMaintainer
+      : null;
+  if (skipped !== null) {
+    return [{ type: "status", sha: pr.headSha, state: "success", description: skipped, context: STATUS_CONTEXT }];
+  }
 
   const ran: Ran[] = [];
-  for (const check of CHECKS) {
-    // Per-check keys are added to the schema from CHECKS at runtime, so TypeScript can't see them.
-    const checkConfig = (config.checks as Record<string, unknown>)[check.id] as { enabled: boolean };
-    if (checkConfig.enabled) ran.push({ check, result: await check.run(pr, checkConfig, reader) });
-  }
-  if (ran.length === 0) return [];
+  for (const check of enabled) ran.push({ check, result: await check.run(pr, configOf(check), reader, configPath) });
 
   const failed = ran.filter((r) => !r.result.passed).map((r) => r.check.title);
   const actions: PlannedAction[] = [

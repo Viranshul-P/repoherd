@@ -10,8 +10,14 @@ export interface PullRequest {
   /** Owner, member or collaborator of the repository. */
   authorIsMaintainer: boolean;
   headSha: string;
+  headBranch: string;
+  fromFork: boolean;
   /** Lines added plus lines deleted. */
   changedLines: number;
+  authorAssociation: string;
+  changedFileCount: number | null;
+  /** Target (base) branch name. */
+  baseBranch: string;
 }
 
 export interface CheckResult {
@@ -30,7 +36,7 @@ export interface Check<C extends { enabled: boolean } = { enabled: boolean }> {
   /** Short, human name for the summary table. */
   title: string;
   config: z.ZodType<C>;
-  run(pr: PullRequest, config: C, reader: Reader): Promise<CheckResult>;
+  run(pr: PullRequest, config: C, reader: Reader, configPath?: string): Promise<CheckResult>;
 }
 
 /** Helper that keeps each check's config type tied to its run function. */

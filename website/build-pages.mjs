@@ -27,9 +27,14 @@ const PAGES = {
   "CONTRIBUTING.md": "/contributing",
 };
 
-/** Rewrites the relative links of `source` so they work on the site. */
+/** Rewrites the relative links and images of `source` so they work on the site. */
 function links(markdown, source) {
-  return markdown.replace(/\]\((?!https?:|mailto:|#)([^)\s]+)\)/g, (_, target) => {
+  // Pictures stay in the repository, so the site loads them from GitHub.
+  const pictured = markdown.replace(
+    /src="(?!https?:)([^"]+)"/g,
+    (_, target) => `src="${repo}/raw/main/${posix.join(posix.dirname(source), target)}"`,
+  );
+  return pictured.replace(/\]\((?!https?:|mailto:|#)([^)\s]+)\)/g, (_, target) => {
     const [path, anchor] = target.split("#");
     const file = posix.join(posix.dirname(source), path);
     const hash = anchor ? `#${anchor}` : "";

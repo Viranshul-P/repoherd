@@ -36,6 +36,14 @@ describe("website pages", () => {
     );
   });
 
+  it("loads pictures from the repository", () => {
+    writeFileSync(join(dir, "docs/faq.md"), '# FAQ\n\n<img src="images/claim.png" alt="claim">\n');
+
+    build();
+
+    expect(page("faq.md")).toContain('src="https://github.com/Viranshul-P/repoherd/raw/main/docs/images/claim.png"');
+  });
+
   it("fails with a clear message when a section it needs is renamed", () => {
     const readme = readFileSync(join(dir, "README.md"), "utf8");
     writeFileSync(join(dir, "README.md"), readme.replace("\n## Install", "\n## Setting up"));
