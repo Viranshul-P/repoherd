@@ -74,7 +74,7 @@ describe("runChecks", () => {
 
   it("does nothing when checks, or every single check, are disabled", async () => {
     const allOff = parseConfig("checks:\n  enabled: false");
-    const noneOn = parseConfig("checks:\n  linked_issue:\n    enabled: false");
+    const noneOn = parseConfig("checks:\n  linked_issue:\n    enabled: false\n  config_valid:\n    enabled: false");
     const events = [prEvent(), prEvent({}, { authorIsBot: true }), prEvent({ authorIsMaintainer: true })];
     for (const event of events) {
       expect(await runChecks(event, allOff, unlinked)).toEqual([]);

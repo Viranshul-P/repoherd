@@ -34,7 +34,7 @@ export interface Check<C extends { enabled: boolean } = { enabled: boolean }> {
   /** Short, human name for the summary table. */
   title: string;
   config: z.ZodType<C>;
-  run(pr: PullRequest, config: C, reader: Reader): Promise<CheckResult>;
+  run(pr: PullRequest, config: C, reader: Reader, configPath?: string): Promise<CheckResult>;
 }
 
 /** Helper that keeps each check's config type tied to its run function. */

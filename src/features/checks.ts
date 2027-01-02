@@ -13,7 +13,12 @@ export const STATUS_CONTEXT = "repoherd/checks";
 type Ran = { check: Check<any>; result: CheckResult };
 
 /** Run every enabled check on a pull request, then report: one commit status and one summary comment. */
-export async function runChecks(event: Event, config: Config, reader: Reader): Promise<PlannedAction[]> {
+export async function runChecks(
+  event: Event,
+  config: Config,
+  reader: Reader,
+  configPath = ".github/repoherd.yml",
+): Promise<PlannedAction[]> {
   if (event.kind !== "pull_request" || !config.checks.enabled) return [];
   if (event.isDraft) return []; // can't be merged yet, and the checks run once it's ready for review
   const { pr } = event;
@@ -34,7 +39,7 @@ export async function runChecks(event: Event, config: Config, reader: Reader): P
   }
 
   const ran: Ran[] = [];
-  for (const check of enabled) ran.push({ check, result: await check.run(pr, configOf(check), reader) });
+  for (const check of enabled) ran.push({ check, result: await check.run(pr, configOf(check), reader, configPath) });
 
   const failed = ran.filter((r) => !r.result.passed).map((r) => r.check.title);
   const actions: PlannedAction[] = [

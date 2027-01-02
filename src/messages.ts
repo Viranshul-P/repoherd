@@ -131,4 +131,7 @@ export const messages = {
     const remaining = files.length > 5 ? ` and ${files.length - 5} more` : "";
     return `Blocked files changed: ${shown}${remaining}. To undo a change, run \`git checkout <base branch> -- <file>\`, or delete the file if it is new. Then commit and push.`;
   },
+  configNotChanged: () => "Config not changed.",
+  configValid: () => "New config is valid.",
+  configInvalid: (reason: string) => `Invalid config: ${code(reason)}`,
 };
