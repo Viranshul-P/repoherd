@@ -61,6 +61,16 @@ describe("parseConfig", () => {
           enabled: false,
           min_length: 10,
         },
+        work_in_progress: {
+          enabled: false,
+        },
+        conventional_title: {
+          enabled: false,
+          types: ["feat", "fix", "docs", "test", "refactor", "perf", "build", "ci", "chore", "style", "revert"],
+        },
+        config_valid: {
+          enabled: true,
+        },
       },
       pr_size: {
         enabled: false,
@@ -85,6 +95,12 @@ describe("parseConfig", () => {
       },
     });
     expect(parseConfig("")).toEqual(parseConfig(null));
+  });
+
+  it.each(["[]", "[123]", '[""]'])("rejects invalid conventional title types %s", (types) => {
+    expect(() => parseConfig("checks:\n  conventional_title:\n    types: " + types)).toThrow(
+      /conventional_title.types/,
+    );
   });
 
   it("rejects a welcome message over 500 characters", () => {

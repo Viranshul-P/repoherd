@@ -21,6 +21,7 @@ export function fakeReader(overrides: Partial<Reader> = {}): Reader {
     linkedIssues: async () => [],
     mergedPullRequestsBy: async () => [],
     openPullRequestsClosing: async () => [],
+    findOpenPullRequestByHead: async () => null,
     findBotComment: async () => null,
     ...overrides,
   };

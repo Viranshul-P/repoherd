@@ -57,6 +57,7 @@ describe("repoherd review", () => {
     expect(readFileSync(`${local}-pr-7/file.txt`, "utf8")).toBe("from the PR");
     expect(readFileSync(join(local, "file.txt"), "utf8")).toBe("my unsaved work");
     expect(existsSync(`${local}-pr-7/hook-ran`)).toBe(false);
+    expect(result.stdout).toContain("When you're done: repoherd clean 7");
   });
 
   it("accepts a pull request number with a leading hash", () => {
@@ -146,6 +147,10 @@ describe("repoherd review", () => {
       ["review", "--force"],
       ["clean"],
       ["clean", "0"],
+      ["clean", "#0"],
+      ["clean", "https://github.com/owner/repo/issues/7"],
+      ["clean", "https://example.com/owner/repo/pull/7"],
+      ["clean", "../../7"],
       ["clean", "7", "x"],
       ["init", "x"],
       ["review", "7", "origin", "x"],
@@ -168,6 +173,7 @@ describe("repoherd help and version", () => {
     expect(result.status).toBe(0);
     expect(result.stderr).toBe("");
     expect(result.stdout).toContain("Usage:");
+    expect(result.stdout).toContain("repoherd clean <number | #number | GitHub pull request URL>");
   });
 
   it("prints the package.json version to stdout and exits 0 for --version", () => {
@@ -219,16 +225,30 @@ describe("repoherd init", () => {
 });
 
 describe("repoherd clean", () => {
-  it("removes the pull request folder", () => {
+  it.each(["7", "#7", "https://github.com/OWNER/REPO/pull/7/files"])(
+    "removes the pull request folder using %s",
+    (input) => {
+      const folder = `${local}-pr-7`;
+      if (!existsSync(folder)) {
+        expect(run("review", "7").status).toBe(0);
+      }
+      const result = run("clean", input);
+      expect(result.status).toBe(0);
+      expect(result.stderr).toBe("");
+      expect(result.stdout).toMatch(/^Removed .*local-pr-7$/m);
+      expect(existsSync(folder)).toBe(false);
+    },
+  );
+
+  it("refuses a different repository URL and preserves the existing folder without leaking credentials", () => {
+    expect(run("review", "7").status).toBe(0);
     const folder = `${local}-pr-7`;
-    if (!existsSync(folder)) {
-      expect(run("review", "7").status).toBe(0);
-    }
-    const result = run("clean", "7");
-    expect(result.status).toBe(0);
-    expect(result.stderr).toBe("");
-    expect(result.stdout).toMatch(/^Removed .*local-pr-7$/m);
-    expect(existsSync(folder)).toBe(false);
+    git(local, "config", "--replace-all", "remote.origin.url", "https://name:secret-token@github.com/owner/repo.git");
+    const result = run("clean", "https://github.com/another/repo/pull/7");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('pull request belongs to another/repo, but remote "origin" is owner/repo');
+    expect(result.stderr).not.toContain("secret-token");
+    expect(readFileSync(join(folder, "file.txt"), "utf8")).toBe("from the PR");
   });
 
   it("explains when there is nothing to remove", () => {
@@ -238,14 +258,17 @@ describe("repoherd clean", () => {
     expect(existsSync(`${local}-pr-999`)).toBe(false);
   });
 
-  it("refuses to remove when there are unsaved changes", () => {
-    expect(run("review", "7").status).toBe(0);
-    const folder = `${local}-pr-7`;
-    writeFileSync(join(folder, "file.txt"), "unsaved change");
+  it.each(["7", "#7", "https://github.com/owner/repo/pull/7"])(
+    "refuses to remove unsaved changes using %s",
+    (input) => {
+      expect(run("review", "7").status).toBe(0);
+      const folder = `${local}-pr-7`;
+      writeFileSync(join(folder, "file.txt"), "unsaved change");
 
-    const result = run("clean", "7");
-    expect(result.status).toBe(1);
-    expect(result.stderr).toContain("modified or untracked files");
-    expect(existsSync(folder)).toBe(true);
-  });
+      const result = run("clean", input);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("modified or untracked files");
+      expect(existsSync(folder)).toBe(true);
+    },
+  );
 });

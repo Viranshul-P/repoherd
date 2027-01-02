@@ -69,7 +69,7 @@ describe("template_filled check", () => {
 
   it("is opt-in and reports a failing commit status when configured", async () => {
     const event = prEvent({ body: "## What changed\n<!-- fill it in -->" });
-    const disabled = parseConfig("checks:\n  linked_issue:\n    enabled: false");
+    const disabled = parseConfig("checks:\n  linked_issue:\n    enabled: false\n  config_valid:\n    enabled: false");
     expect(await runChecks(event, disabled, fakeReader())).toEqual([]);
     const enabled = parseConfig(
       "checks:\n  linked_issue:\n    enabled: false\n  template_filled:\n    enabled: true\n    required_sections: [What changed]",
