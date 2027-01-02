@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { parse } from "yaml";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { parseConfig } from "../src/config.js";
+import { PRESET_NAMES } from "../src/presets/index.js";
 
 // These tests start many processes, which is slow on Windows runners.
 vi.setConfig({ testTimeout: 30_000 });
@@ -152,7 +153,7 @@ describe("repoherd review", () => {
       ["clean", "https://example.com/owner/repo/pull/7"],
       ["clean", "../../7"],
       ["clean", "7", "x"],
-      ["init", "x"],
+      ["init", "swoc", "extra"],
       ["review", "7", "origin", "x"],
       ["review", "12abc"],
       ["review", "https://github.com/owner/repo/issues/7"],
@@ -195,6 +196,15 @@ describe("repoherd init", () => {
     return dir;
   };
 
+  it("keeps the CLI preset names in sync with the application", () => {
+    const result = run("help");
+    expect(result.status).toBe(0);
+    const cliSource = readFileSync(cli, "utf8");
+    const match = cliSource.match(/const PRESET_NAMES = (\[[^\]]+\])/);
+    if (!match?.[1]) throw new Error("CLI preset names not found");
+    expect(JSON.parse(match[1])).toEqual(PRESET_NAMES);
+  });
+
   it("writes the README's workflow and a shadow mode config, even from a subfolder", () => {
     const dir = newRepo("fresh");
     expect(runIn(join(dir, "sub"), "init").status).toBe(0);
@@ -208,14 +218,48 @@ describe("repoherd init", () => {
     expect(parseConfig(configText)).toEqual(parseConfig(null));
   });
 
+  it("writes a named preset while keeping mode shadow", () => {
+    const dir = newRepo("swoc");
+    expect(runIn(dir, "init", "swoc").status).toBe(0);
+    const configText = readFileSync(join(dir, config), "utf8");
+    expect(configText).toContain("program: swoc");
+    expect(configText).toContain("mode: shadow");
+    expect(parseConfig(configText).program).toBe("swoc");
+    expect(parseConfig(configText).mode).toBe("shadow");
+  });
+
+  it("refuses an unknown preset before changing anything", () => {
+    const dir = newRepo("unknown-preset");
+    const result = runIn(dir, "init", "unknown");
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain('unknown preset "unknown"');
+    expect(result.stderr).toContain("swoc");
+    expect(existsSync(join(dir, ".github"))).toBe(false);
+  });
+
+  it("refuses an empty preset before changing anything", () => {
+    const dir = newRepo("empty-preset");
+    const result = runIn(dir, "init", "");
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain('unknown preset ""');
+    expect(result.stderr).toContain("swoc");
+    expect(existsSync(join(dir, ".github"))).toBe(false);
+  });
+
   it("never changes a file that is already there", () => {
     const dir = newRepo("existing");
-    mkdirSync(join(dir, ".github"));
-    writeFileSync(join(dir, config), "mode: active\n");
-    const result = runIn(dir, "init");
+    mkdirSync(join(dir, ".github/workflows"), { recursive: true });
+    const workflowSentinel = "name: keep-my-workflow\n";
+    const configSentinel = "mode: active\n";
+    writeFileSync(join(dir, workflow), workflowSentinel);
+    writeFileSync(join(dir, config), configSentinel);
+    const result = runIn(dir, "init", "swoc");
+    expect(result.stdout).toContain(`Kept your existing ${workflow}`);
     expect(result.stdout).toContain(`Kept your existing ${config}`);
-    expect(readFileSync(join(dir, config), "utf8")).toBe("mode: active\n");
-    expect(existsSync(join(dir, workflow))).toBe(true);
+    expect(readFileSync(join(dir, workflow), "utf8")).toBe(workflowSentinel);
+    expect(readFileSync(join(dir, config), "utf8")).toBe(configSentinel);
   });
 
   it("refuses outside a git repository", () => {

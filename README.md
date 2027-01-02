@@ -63,6 +63,8 @@ npx github:Viranshul-P/repoherd init
 
 It adds a workflow file and a settings file, and never changes files you already have. Commit both to your default branch and push.
 
+For a Social Winter of Code project, use `npx github:Viranshul-P/repoherd init swoc` to add the `swoc` program preset.
+
 <details>
 <summary>No Node.js? Add the file by hand</summary>
 

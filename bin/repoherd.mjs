@@ -6,8 +6,9 @@ import { dirname, join } from "node:path";
 
 const USAGE = `Usage:
 
-  repoherd init
+  repoherd init [swoc]
       Adds RepoHerd to the repository you are in: a workflow file and a config file.
+      Optionally choose a contribution-program preset.
       Existing files are never changed.
 
   repoherd review <number | #number | GitHub pull request URL> [remote]
@@ -58,6 +59,8 @@ const CONFIG = `# yaml-language-server: $schema=https://raw.githubusercontent.co
 mode: shadow
 `;
 
+const PRESET_NAMES = ["swoc"];
+
 // Hooks are off: your own post-checkout hook (say, one that runs "npm install") would run the pull request's code.
 const git = (...args) =>
   execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], {
@@ -65,11 +68,15 @@ const git = (...args) =>
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 
-function init() {
+function init(preset) {
+  if (preset !== undefined && !PRESET_NAMES.includes(preset)) {
+    throw new Error(`unknown preset "${preset}". Supported presets: ${PRESET_NAMES.join(", ")}`);
+  }
   const root = git("rev-parse", "--show-toplevel");
+  const config = preset ? CONFIG.replace("mode: shadow\n", `program: ${preset}\nmode: shadow\n`) : CONFIG;
   for (const [path, text] of [
     [".github/workflows/repoherd.yml", WORKFLOW],
-    [".github/repoherd.yml", CONFIG],
+    [".github/repoherd.yml", config],
   ]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     try {
@@ -183,7 +190,7 @@ function clean(input) {
 const [command, ...args] = process.argv.slice(2);
 const isHelp = (command === "--help" || command === "-h" || command === "help") && args.length === 0;
 const isVersion = command === "--version" && args.length === 0;
-const isInit = command === "init" && args.length === 0;
+const isInit = command === "init" && args.length <= 1;
 const prInput = args[0] ?? "";
 const isPrInput =
   /^[1-9]\d*$/.test(prInput) ||
@@ -205,7 +212,7 @@ if (!isInit && !isReview && !isClean) {
   process.exit(1);
 }
 try {
-  if (isInit) init();
+  if (isInit) init(args[0]);
   else if (isReview) review(args[0], args[1] ?? "origin");
   else clean(args[0]);
 } catch (e) {
