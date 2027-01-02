@@ -44,6 +44,16 @@ Don't commit the `dist/` folder. It is rebuilt automatically after merging.
 
 Stuck? Ask on the issue. No question is too small.
 
+## The documentation site
+
+The site is built from the README, `docs/` and this file, so edit those. To build it, run:
+
+```bash
+npm run docs
+```
+
+To read it while you edit, run `npm --prefix website run dev` (after `npm run docs` once). Restart it to pick up changes to the source files.
+
 ## Have your own goal?
 
 You're not limited to our issues. Post the chore you want to automate in [Ideas](https://github.com/Viranshul-P/repoherd/discussions/categories/ideas), and we'll help you turn it into a small first step. Please talk to us before you write a big change, so your work isn't wasted.
