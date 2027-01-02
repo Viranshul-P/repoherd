@@ -2,6 +2,8 @@
 
 Five ready-to-use `.github/repoherd.yml` files you can copy into your default branch. For every available option and its default, see [configuration.md](configuration.md). New to RepoHerd? Start with `mode: shadow`, which only reports what it would do, and switch to `active` when you're happy with it.
 
+Looking to pair RepoHerd with an AI code reviewer? See [how to add an AI reviewer safely with your own workflow](ai-review.md).
+
 ## Small personal project
 
 ```yaml
