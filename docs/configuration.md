@@ -110,7 +110,6 @@ RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If som
 | Check                | What it checks                                                                                                                       | Options                                                              | Default |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------- |
 | `linked_issue`       | The pull request closes at least one issue in the repository.                                                                        | `enabled`                                                            | on      |
-| `conventional_title` | The title has an allowed type and a non-empty subject.                                                                               | `enabled`, `types`                                                   | off     |
 | `signed_off`         | Every non-merge commit has a `Signed-off-by: Name <email>` line. Use `git commit -s` to add it.                                      | `enabled`                                                            | off     |
 | `max_open_prs`       | The author has at most `max` open pull requests here, including this one.                                                            | `enabled`, `max` (1 to 50)                                           | off, 3  |
 | `source_branch`      | Pull requests from a fork do not come from `main`/`master`.                                                                          | `enabled`, `blocked`                                                 | off     |
@@ -121,6 +120,8 @@ RepoHerd runs every enabled check and sets one status, `repoherd/checks`. If som
 | `target_branch`      | The pull request targets one of the `allowed` base branches.                                                                         | `enabled`, `allowed` (`[main]`)                                      | off     |
 | `blocked_files`      | No configured blocked paths are changed.                                                                                             | `enabled`, `paths`                                                   | off     |
 | `title_length`       | The trimmed title meets the minimum length.                                                                                          | `enabled`, `min_length` (positive integer, default 10)               | off     |
+| `work_in_progress`   | Fails while the title contains WIP or do not merge.                                                                                  | `enabled`                                                            | off     |
+| `conventional_title` | The title has an allowed type and a non-empty subject.                                                                               | `enabled`, `types`                                                   | off     |
 
 Enable `conventional_title` to require titles like `fix: handle empty input` or `feat(api)!: remove legacy routes`.
 The scope in parentheses and the breaking change marker (`!`) are both optional. Include a space after the colon.

@@ -2,7 +2,7 @@ import * as core from "@actions/core";
 import * as github from "@actions/github";
 import { execute } from "./actions.js";
 import { loadConfig } from "./config.js";
-import { toEvent } from "./context.js";
+import { mapPullRequest, toEvent } from "./context.js";
 import { runChecks } from "./features/checks.js";
 import { runClaims } from "./features/claims.js";
 import { runNeedsInfo } from "./features/needs-info.js";
@@ -19,13 +19,28 @@ async function main(): Promise<void> {
   const token = core.getInput("github-token", { required: true });
   const configPath = core.getInput("config-path") || ".github/repoherd.yml";
 
-  const event = toEvent(github.context);
-  if (event.kind === "unsupported") {
-    core.info(`repoherd: nothing to do for ${event.name}.`);
+  const rawEvent = toEvent(github.context);
+  if (rawEvent.kind === "unsupported") {
+    core.info(`repoherd: nothing to do for ${rawEvent.name}.`);
     return;
   }
 
-  const gh = new OctokitGitHub(github.getOctokit(token), event.owner, event.repo);
+  const gh = new OctokitGitHub(github.getOctokit(token), rawEvent.owner, rawEvent.repo);
+  let event = rawEvent;
+  if (rawEvent.kind === "workflow_run") {
+    const pr = await gh.findOpenPullRequestByHead(rawEvent.headOwner, rawEvent.headBranch, rawEvent.headSha);
+    if (!pr) {
+      core.info(
+        `repoherd: no open pull request matching ${rawEvent.headOwner}:${rawEvent.headBranch} at ${rawEvent.headSha}.`,
+      );
+      return;
+    }
+    event = mapPullRequest(
+      { owner: rawEvent.owner, repo: rawEvent.repo, defaultBranch: rawEvent.defaultBranch },
+      "synchronize",
+      pr,
+    );
+  }
   const config = await loadConfig(event, configPath, gh);
   core.info(`repoherd: mode=${config.mode}, event=${event.kind}`);
   if (config.mode === "off") return;

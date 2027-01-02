@@ -10,6 +10,7 @@ import { templateFilled } from "./template-filled.js";
 import { maxChangedLines } from "./max-changed-lines.js";
 import { targetBranch } from "./target-branch.js";
 import { titleLength } from "./title-length.js";
+import { workInProgress } from "./work-in-progress.js";
 import type { Check } from "./types.js";
 
 /**
@@ -29,4 +30,5 @@ export const CHECKS: Check<any>[] = [
   targetBranch,
   blockedFiles,
   titleLength,
+  workInProgress,
 ];

@@ -90,6 +90,12 @@ export interface Reader {
   mergedPullRequestsBy(login: string): Promise<number[]>;
   /** Open PRs in this repo that will close the issue, drafts included. */
   openPullRequestsClosing(issue: number): Promise<PullRequestRef[]>;
+  /** Find an open PR by `headOwner:headBranch`, kept only when its head commit equals `headSha`. */
+  findOpenPullRequestByHead(
+    headOwner: string,
+    headBranch: string,
+    headSha: string,
+  ): Promise<Record<string, any> | null>;
   /** Id of RepoHerd's own earlier comment containing `marker`, or null. */
   findBotComment(issue: number, marker: string): Promise<number | null>;
 }
@@ -323,6 +329,24 @@ export class OctokitGitHub implements Reader, Writer {
     // Only a bot's comment: anyone could paste the marker into their own comment.
     const found = comments.find((c) => c.user?.type === "Bot" && c.body?.includes(marker));
     return found ? found.id : null;
+  }
+
+  async findOpenPullRequestByHead(
+    headOwner: string,
+    headBranch: string,
+    headSha: string,
+  ): Promise<Record<string, any> | null> {
+    const { data: pulls } = await this.octokit.rest.pulls.list({
+      ...this.r,
+      state: "open",
+      head: `${headOwner}:${headBranch}`,
+      per_page: 10,
+    });
+    const match = pulls.find((p) => p.head.sha === headSha);
+    if (!match) return null;
+    // pulls.list omits additions/deletions; fetch the full PR so line counts stay accurate.
+    const { data: full } = await this.octokit.rest.pulls.get({ ...this.r, pull_number: match.number });
+    return full.head.sha === headSha ? (full as unknown as Record<string, any>) : null;
   }
 
   async comment(issue: number, body: string): Promise<void> {

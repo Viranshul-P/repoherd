@@ -60,6 +60,9 @@ describe("parseConfig", () => {
           enabled: false,
           min_length: 10,
         },
+        work_in_progress: {
+          enabled: false,
+        },
         conventional_title: {
           enabled: false,
           types: ["feat", "fix", "docs", "test", "refactor", "perf", "build", "ci", "chore", "style", "revert"],
