@@ -6,9 +6,11 @@ import { dirname, join } from "node:path";
 
 const USAGE = `Usage:
 
-  repoherd init
+  repoherd init [preset]
       Adds RepoHerd to the repository you are in: a workflow file and a config file.
+      With a preset name (e.g. swoc), the config also sets program: <preset>.
       Existing files are never changed.
+      Supported presets: swoc
 
   repoherd review <number | #number | GitHub pull request URL> [remote]
       Opens a pull request in its own folder (a git worktree), next to your repository.
@@ -64,11 +66,12 @@ const git = (...args) =>
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 
-function init() {
+function init(preset) {
+  const configText = preset ? CONFIG.trimEnd() + `\nprogram: ${preset}\n` : CONFIG;
   const root = git("rev-parse", "--show-toplevel");
   for (const [path, text] of [
     [".github/workflows/repoherd.yml", WORKFLOW],
-    [".github/repoherd.yml", CONFIG],
+    [".github/repoherd.yml", configText],
   ]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     try {
@@ -179,10 +182,11 @@ function clean(input) {
   console.log(`Removed ${folder}`);
 }
 
+const PRESET_NAMES = ["swoc"];
 const [command, ...args] = process.argv.slice(2);
 const isHelp = (command === "--help" || command === "-h" || command === "help") && args.length === 0;
 const isVersion = command === "--version" && args.length === 0;
-const isInit = command === "init" && args.length === 0;
+const isInit = command === "init" && args.length <= 1;
 const prInput = args[0] ?? "";
 const isPrInput =
   /^[1-9]\d*$/.test(prInput) ||
@@ -190,6 +194,10 @@ const isPrInput =
   /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/[1-9]\d*(?:\/.*)?(?:\?.*)?(?:#.*)?$/i.test(prInput);
 const isReview = command === "review" && isPrInput && args.length <= 2;
 const isClean = command === "clean" && isPrInput && args.length === 1;
+if (command === "init" && args.length === 1 && !PRESET_NAMES.includes(args[0])) {
+  console.error(`Unknown preset: ${args[0]}. Supported presets: ${PRESET_NAMES.join(", ")}`);
+  process.exit(1);
+}
 if (isHelp) {
   console.log(USAGE);
   process.exit(0);
@@ -204,7 +212,7 @@ if (!isInit && !isReview && !isClean) {
   process.exit(1);
 }
 try {
-  if (isInit) init();
+  if (isInit) init(args[0]);
   else if (isReview) review(args[0], args[1] ?? "origin");
   else clean(args[0]);
 } catch (e) {
