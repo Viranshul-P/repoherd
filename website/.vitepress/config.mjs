@@ -16,6 +16,13 @@ export default defineConfig({
   base: "/repoherd/",
   srcDir: "pages",
   cleanUrls: true,
+  markdown: {
+    // Inline code such as `${{ github.token }}` is text. Without v-pre, Vue tries to run it.
+    config(md) {
+      const inline = md.renderer.rules.code_inline;
+      md.renderer.rules.code_inline = (...args) => inline(...args).replace("<code", "<code v-pre");
+    },
+  },
   sitemap: { hostname: "https://viranshul-p.github.io/repoherd/" },
   themeConfig: {
     nav: [{ text: "Install", link: "/install" }],
