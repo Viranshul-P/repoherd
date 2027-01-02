@@ -127,6 +127,7 @@ async function runAction(config: string, eventName: string, payload: object) {
         ) {
           return json(200, { data: { repository: { pullRequest: { closingIssuesReferences: { nodes: [] } } } } });
         }
+        if (route === "GET " + api + "/pulls/8/files") return json(200, []);
         if (route === "GET " + api + "/issues/8/comments") return json(200, []);
         if (route === "POST " + api + "/statuses/" + sha || route === "POST " + api + "/issues/8/comments") {
           return json(201, { id: 2 });
@@ -229,6 +230,7 @@ describe("built RepoHerd action", () => {
     expect(result.reads).toEqual([
       "GET " + api + "/contents/.github/repoherd.yml",
       "POST /graphql",
+      "GET " + api + "/pulls/8/files",
       "GET " + api + "/issues/8/comments",
     ]);
     expect(result.mutations).toEqual([
