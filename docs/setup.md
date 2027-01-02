@@ -73,6 +73,7 @@ permissions:
 concurrency:
   group: repoherd-${{ github.event.issue.number || format('{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) }}
   cancel-in-progress: false
+  queue: max
 jobs:
   repoherd:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
