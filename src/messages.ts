@@ -95,9 +95,7 @@ export const messages = {
   conventionalTitleOk: () => "The title follows Conventional Commits.",
   conventionalTitleInvalid: (prefix: string, subject: string) => {
     const example = `${prefix}: ${subject || "describe the change"}`;
-    // Keep title text inside the summary table, even if it contains Markdown.
-    const escaped = example.replace(/[\\|`*_<>\[\]~]/g, "\\$&");
-    return `Use a Conventional Commits title with a type and a subject. For example, \`${escaped}\``;
+    return `Use a Conventional Commits title with a type and a subject. For example, ${code(example)}`;
   },
   allSignedOff: () => "All non-merge commits are signed off.",
   missingSignOff: (ids: string[]) =>
