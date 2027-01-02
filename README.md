@@ -87,6 +87,7 @@ permissions:
 concurrency:
   group: repoherd-${{ github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   repoherd:

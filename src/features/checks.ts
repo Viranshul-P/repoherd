@@ -21,8 +21,8 @@ export async function runChecks(
 ): Promise<PlannedAction[]> {
   if ((event.kind !== "pull_request" && event.kind !== "pull_request_label") || !config.checks.enabled) return [];
 
-  const skipLabel = config.checks.skip_label;
-  if (event.kind === "pull_request_label" && (!skipLabel || event.label !== skipLabel)) return [];
+  const skipLabel = config.checks.skip_label.toLowerCase();
+  if (event.kind === "pull_request_label" && (!skipLabel || event.label.toLowerCase() !== skipLabel)) return [];
   if (event.isDraft) return []; // can't be merged yet, and the checks run once it's ready for review
   const { pr } = event;
 
@@ -31,7 +31,7 @@ export async function runChecks(
   const enabled = CHECKS.filter((check) => configOf(check).enabled);
   if (enabled.length === 0) return [];
 
-  if (skipLabel && (await reader.issue(pr.number)).labels.includes(skipLabel)) {
+  if (skipLabel && (await reader.issue(pr.number)).labels.some((label) => label.toLowerCase() === skipLabel)) {
     const actions: PlannedAction[] = [
       {
         type: "status",

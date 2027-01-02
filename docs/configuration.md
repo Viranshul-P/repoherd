@@ -287,4 +287,6 @@ Set `checks.skip_label` to a label such as `"checks: skip"` to allow a maintaine
 
 The checks status becomes successful and any existing checks summary is updated. Removing the label runs the normal checks again.
 
+Existing users should add `labeled` and `unlabeled` to their `pull_request_target` workflow types; otherwise, label changes take effect on the next push or edit.
+
 Only users with triage permissions or higher can apply labels. The default empty string disables this option.

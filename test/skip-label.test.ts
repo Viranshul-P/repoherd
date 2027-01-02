@@ -41,6 +41,18 @@ const issueState = (labels: string[]) => ({
 });
 
 describe("maintainer skip label", () => {
+  it("matches skip labels regardless of case", async () => {
+    const reader = fakeReader({
+      issue: async () => issueState(["CHECKS: SKIP"]),
+    });
+
+    const actions = await runChecks(labelEvent("labeled", "Checks: Skip"), config, reader);
+    expect(actions[0]).toMatchObject({ state: "success" });
+
+    const pushActions = await runChecks(prEvent(), config, reader);
+    expect(pushActions[0]).toMatchObject({ state: "success" });
+  });
+
   it("skips checks and updates an existing summary", async () => {
     const issue = vi.fn(async () => issueState([label]));
     const linkedIssues = vi.fn(async () => []);
