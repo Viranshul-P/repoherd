@@ -32,12 +32,14 @@
     "test": "vitest run",
     "schema": "esbuild scripts/schema.ts --bundle --platform=node --format=cjs --log-level=warning | node && prettier --write schema.json",
     "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/index.cjs --legal-comments=none",
-    "all": "npm run typecheck && npm run format:check && npm test && npm run build"
+    "all": "npm run typecheck && npm run format:check && npm test && npm run build",
+    "coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@actions/core": "^3.0.1",
     "@actions/github": "^9.1.1",
     "@types/node": "^22.20.8",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
